@@ -1,17 +1,19 @@
-name: ArdaOntime
+name: ArdaOnTime
 version: 2.0
-main: de.ardania.urutar.ArdaOntime.Main
+main: de.ardania.ardaontime.OnlineTimeTracker
 api-version: 1.21.4
-author: Urutar
+authors:
+  - Urutar
+  - Sven
 description: Adds player online time tracker
 
 commands:
-  ArdaOntime:
+  ardaontime:
     description: Help Page
     usage: /<command> help
-    permission: ArdaOntime.commands
+    permission: ardaontime.commands
 
 permissions:
-  ArdaOntime.commands:
+  ardaontime.commands:
     description: Allows ArdaOntime command
     default: op
