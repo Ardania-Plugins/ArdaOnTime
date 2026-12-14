@@ -1,0 +1,42 @@
+- Confighandler
+ - Read
+
+- Commandhandler
+ - ontime -> Read DB (based on config time interval), show msg
+ - ontime check [name] -> check perm, read db, show msg
+ - ontime top -> check perm, read db, show msg
+ - ontime add [name] [time] -> check perm, read db, add time, show msg
+ - ontime remove [name] [time] -> check perm, read db, add time, show msg
+ - ontime clear [name] -> check perm, read db, remove entry, show msg
+ - ontime reload -> check perm, reload plugin, show msg reload
+ - ontime help / info -> check perm, show msg info
+
+- Listener
+ - On Join -> Save Timestamp in cache, save initial entry in db
+ - Every x minutes -> if player not afk, update time
+ - On start afk -> save time, set timestamp to NULL
+ - On end afk -> set timestamp
+ - On leave -> save if not NULL, then remove from cache
+ - On server shutdown -> save all which are not NULL
+
+
+- MsgHandler
+ - Convert Time (Days, Hours, Minutes)
+ - Format Msg (Chatcolours, PluginPrefix, Time
+
+- DBHandler
+ - DB create
+ - DB read
+ - DB update (ontime, new entries)
+ - DB delete
+  - UUID, Name, FirstJoinDate, OnTime
+
+- Migration
+ - UUID (unique, not NULL)
+ - Name (unique, not NULL)
+ - OnTime (long, not NULL)
+ - FirstJoinDate -> FirstPlayed von bukkit oder NULL
+
+
+To Check:
+ - On server switch: Quit + Join?
