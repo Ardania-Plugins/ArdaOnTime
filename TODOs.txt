@@ -1,6 +1,7 @@
 - [x] Confighandler
  - [x] Read
   - reload, typed getters & defaults
+  - HikariCP Pool Settings (mysql.pool.*)
 
 - Commandhandler
  - [x] Routing, Tab-Completion & Permissions
@@ -27,11 +28,13 @@
   - flexible Zeiteingaben (z.B. 1d 2h 30m 10s)
  - [x] Format Msg (Chatcolours, PluginPrefix, Time
 
-- DBHandler
- - DB create
- - DB read
- - DB update (ontime, new entries)
- - DB delete
+- [x] DBHandler
+ - [x] DB create
+  - HikariCP Connection Pool (Timeouts, Rate-Limiting)
+ - [x] DB read
+ - [x] DB update (ontime, new entries)
+  - Batch-Update & Name-Change Handling
+ - [x] DB delete
   - UUID, Name, FirstJoinDate, OnTime
 
 - Migration

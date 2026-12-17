@@ -21,6 +21,13 @@ mysql:
   table:
   password:
   database:
+  pool:
+    maximumPoolSize: 3
+    minimumIdle: 1
+    connectionTimeoutMs: 3000
+    socketTimeoutMs: 5000
+    maxLifetimeMs: 1800000
+    keepaliveTimeMs: 300000
 
 # Strings
 PluginPrefix: "OnTime"

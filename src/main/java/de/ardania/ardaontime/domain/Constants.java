@@ -34,6 +34,18 @@ public final class Constants {
     public static final String MYSQL_PASSWORD = "mysql.password";
     /** Config key for the target database schema name. */
     public static final String MYSQL_DATABASE = "mysql.database";
+    /** Config key for the maximum HikariCP pool size. */
+    public static final String MYSQL_POOL_MAX_SIZE = "mysql.pool.maximumPoolSize";
+    /** Config key for the minimum number of idle HikariCP connections. */
+    public static final String MYSQL_POOL_MIN_IDLE = "mysql.pool.minimumIdle";
+    /** Config key for the HikariCP connection borrow/connect timeout in milliseconds. */
+    public static final String MYSQL_POOL_CONNECTION_TIMEOUT_MS = "mysql.pool.connectionTimeoutMs";
+    /** Config key for the JDBC socket read timeout in milliseconds. */
+    public static final String MYSQL_POOL_SOCKET_TIMEOUT_MS = "mysql.pool.socketTimeoutMs";
+    /** Config key for the maximum lifetime of a pooled connection in milliseconds. */
+    public static final String MYSQL_POOL_MAX_LIFETIME_MS = "mysql.pool.maxLifetimeMs";
+    /** Config key for the periodic keepalive ping interval in milliseconds. */
+    public static final String MYSQL_POOL_KEEPALIVE_TIME_MS = "mysql.pool.keepaliveTimeMs";
 
     // Display labels and time unit strings
     /** Config key for the chat prefix label. */

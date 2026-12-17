@@ -290,4 +290,61 @@ public class ConfigHandler {
         String table = getConfigText(Constants.MYSQL_TABLE, "ardaontime");
         return table.isBlank() ? "ardaontime" : table.trim();
     }
+
+    /**
+     * Returns the maximum HikariCP connection pool size, clamped to {@code [1, 20]}.
+     *
+     * @return bounded maximum pool size
+     */
+    public static int getMysqlPoolMaxSize() {
+        int value = getConfigInt(Constants.MYSQL_POOL_MAX_SIZE, 3);
+        return Math.max(1, Math.min(20, value));
+    }
+
+    /**
+     * Returns the minimum number of idle HikariCP connections, clamped to {@code [0, maxPoolSize]}.
+     *
+     * @return bounded minimum idle connection count
+     */
+    public static int getMysqlPoolMinIdle() {
+        int maxSize = getMysqlPoolMaxSize();
+        int value = getConfigInt(Constants.MYSQL_POOL_MIN_IDLE, 1);
+        return Math.max(0, Math.min(maxSize, value));
+    }
+
+    /**
+     * Returns the HikariCP connection timeout in milliseconds, at least {@code 1000ms}.
+     *
+     * @return connection timeout in milliseconds
+     */
+    public static long getMysqlPoolConnectionTimeoutMs() {
+        return Math.max(1000L, getConfigLong(Constants.MYSQL_POOL_CONNECTION_TIMEOUT_MS, 3000L));
+    }
+
+    /**
+     * Returns the JDBC socket read timeout in milliseconds, at least {@code 1000ms}.
+     *
+     * @return socket timeout in milliseconds
+     */
+    public static long getMysqlPoolSocketTimeoutMs() {
+        return Math.max(1000L, getConfigLong(Constants.MYSQL_POOL_SOCKET_TIMEOUT_MS, 5000L));
+    }
+
+    /**
+     * Returns the maximum lifetime of a pooled connection in milliseconds, at least {@code 30000ms}.
+     *
+     * @return maximum connection lifetime in milliseconds
+     */
+    public static long getMysqlPoolMaxLifetimeMs() {
+        return Math.max(30000L, getConfigLong(Constants.MYSQL_POOL_MAX_LIFETIME_MS, 1800000L));
+    }
+
+    /**
+     * Returns the HikariCP keepalive interval in milliseconds ({@code 0} disables keepalive).
+     *
+     * @return keepalive interval in milliseconds
+     */
+    public static long getMysqlPoolKeepaliveTimeMs() {
+        return Math.max(0L, getConfigLong(Constants.MYSQL_POOL_KEEPALIVE_TIME_MS, 300000L));
+    }
 }
