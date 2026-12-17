@@ -6,14 +6,59 @@ authors:
   - Urutar
   - Sven
 description: Adds player online time tracker
+softdepend:
+  - Essentials
 
 commands:
   ardaontime:
-    description: Help Page
+    aliases:
+      - ontime
+      - ontimetracker
+    description: Show and manage the tracked online time of players.
     usage: /<command> help
-    permission: ardaontime.commands
 
 permissions:
-  ardaontime.commands:
-    description: Allows ArdaOntime command
+  ardaontime.*:
+    description: Allows all ArdaOnTime commands
+    default: op
+    children:
+      ardaontime.check: true
+      ardaontime.check.others: true
+      ardaontime.top: true
+      ardaontime.add: true
+      ardaontime.remove: true
+      ardaontime.clear: true
+      ardaontime.reload: true
+      ardaontime.help: true
+      ardaontime.seedate: true
+      ardaontime.seeothersdate: true
+  ardaontime.check:
+    description: Allows checking your own playtime
+    default: op
+  ardaontime.check.others:
+    description: Allows checking another player's playtime
+    default: op
+  ardaontime.top:
+    description: Allows viewing the top playtime leaderboard
+    default: op
+  ardaontime.add:
+    description: Allows adding playtime to a player
+    default: op
+  ardaontime.remove:
+    description: Allows removing playtime from a player
+    default: op
+  ardaontime.clear:
+    description: Allows deleting a player's playtime record
+    default: op
+  ardaontime.reload:
+    description: Allows reloading the ArdaOnTime config
+    default: op
+  ardaontime.help:
+    description: Allows viewing the ArdaOnTime help page
+    default: op
+  ardaontime.seedate:
+    description: Allows seeing your own first join date
+    default: op
+  ardaontime.seeothersdate:
+    description: Allows seeing another player's first join date
     default: op
