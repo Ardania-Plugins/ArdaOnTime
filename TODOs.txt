@@ -1,7 +1,9 @@
-- Confighandler
- - Read
+- [x] Confighandler
+ - [x] Read
+  - reload, typed getters & defaults
 
 - Commandhandler
+ - [x] Routing, Tab-Completion & Permissions
  - ontime -> Read DB (based on config time interval), show msg
  - ontime check [name] -> check perm, read db, show msg
  - ontime top -> check perm, read db, show msg
@@ -9,7 +11,7 @@
  - ontime remove [name] [time] -> check perm, read db, add time, show msg
  - ontime clear [name] -> check perm, read db, remove entry, show msg
  - ontime reload -> check perm, reload plugin, show msg reload
- - ontime help / info -> check perm, show msg info
+ - [x] ontime help / info -> check perm, show msg info
 
 - Listener
  - On Join -> Save Timestamp in cache, save initial entry in db
@@ -20,9 +22,10 @@
  - On server shutdown -> save all which are not NULL
 
 
-- MsgHandler
- - Convert Time (Days, Hours, Minutes)
- - Format Msg (Chatcolours, PluginPrefix, Time
+- [x] MsgHandler
+ - [x] Convert Time (Days, Hours, Minutes)
+  - flexible Zeiteingaben (z.B. 1d 2h 30m 10s)
+ - [x] Format Msg (Chatcolours, PluginPrefix, Time
 
 - DBHandler
  - DB create
