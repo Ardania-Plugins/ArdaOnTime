@@ -6,6 +6,8 @@ import de.ardania.ardaontime.handlers.DatabaseHandler;
 import de.ardania.ardaontime.handlers.MessageHandler;
 import de.ardania.ardaontime.handlers.PermissionHandler;
 import de.ardania.ardaontime.handlers.TimeHandler;
+import de.ardania.ardaontime.utils.PlayerNameUtils;
+import org.apache.commons.lang3.NotImplementedException;
 import org.bukkit.command.CommandSender;
 
 import javax.annotation.Nullable;
@@ -53,8 +55,13 @@ public class CheckOtherCommand {
             MessageHandler.sendError(sender, Constants.ERR_MISSING_ARGS);
             return;
         }
+        String targetName = PlayerNameUtils.sanitizePlayerName(args[1]);
+        if (targetName == null) {
+            MessageHandler.sendError(sender, Constants.ERR_PLAYER_NOT_FOUND);
+            return;
+        }
 
         // TODO: Query DatabaseHandler asynchronously, add TimeHandler unsaved seconds, and display formatted stats
-        MessageHandler.sendError(sender, Constants.ERR_NO_CONNECTION_TO_SQL);
+        throw new NotImplementedException("Not yet implemented");
     }
 }

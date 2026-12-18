@@ -1,7 +1,9 @@
 package de.ardania.ardaontime.handlers;
 
-import de.ardania.ardaontime.domain.ArgumentOutOfRangeException;
 import de.ardania.ardaontime.domain.Constants;
+import de.ardania.ardaontime.utils.TimeArgumentParser;
+import de.ardania.ardaontime.utils.TimeUtils;
+import org.apache.commons.lang3.NotImplementedException;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import javax.annotation.Nullable;
@@ -13,26 +15,33 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Handles playtime unit conversions, display formatting, unit-suffixed duration parsing,
- * and active session time tracking.
+ * Handles display formatting, command duration delegation, and active session time tracking.
  * <p>
- * Session tracking and asynchronous database flushing are implemented in a later commit.
+ * Pure unit conversions live in {@link TimeUtils}; argument tokenization lives in {@link TimeArgumentParser}
+ * and is invoked exclusively via {@link #parseTime(String[])}. Session tracking and asynchronous database
+ * flushing are implemented in a later commit (currently throwing {@link NotImplementedException}).
  */
 public class TimeHandler {
 
-    private static final long SECONDS_PER_MINUTE = 60L;
-    private static final long SECONDS_PER_HOUR = 3600L;
-    private static final long SECONDS_PER_DAY = 86400L;
     private static final DateTimeFormatter JOIN_DATE_FORMATTER =
             DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").withZone(ZoneId.systemDefault());
 
     /**
-     * Parsed single duration token consisting of a lowercase unit ({@code d/h/m/s}) and non-negative magnitude.
+     * Immutable outcome of parsing command-line duration arguments.
      *
-     * @param unit  duration unit character
-     * @param value parsed non-negative magnitude
+     * @param seconds        parsed positive seconds when valid, otherwise {@code 0L}
+     * @param errorConfigKey configuration key of the localized error message when invalid, otherwise {@code null}
      */
-    private record ParsedTimeToken(char unit, long value) {
+    public record TimeParseResult(long seconds, @Nullable String errorConfigKey) {
+
+        /**
+         * Returns whether parsing succeeded with a strictly positive duration and no error key.
+         *
+         * @return {@code true} if parsing succeeded
+         */
+        public boolean isValid() {
+            return errorConfigKey == null && seconds > 0L;
+        }
     }
 
     /**
@@ -47,116 +56,18 @@ public class TimeHandler {
     }
 
     /**
-     * Extracts the whole-day component from a non-negative duration in seconds.
+     * Formats a duration in seconds into days, hours, and minutes using configured labels.
+     * <p>
+     * Null or negative durations are safely treated as {@code 0L} without throwing exceptions.
      *
-     * @param seconds duration in seconds (must be {@code >= 0})
-     * @return whole days
-     * @throws ArgumentOutOfRangeException if {@code seconds} is negative
-     */
-    public static long secondsToDays(long seconds) {
-        requireNonNegative(seconds, "seconds");
-        return seconds / SECONDS_PER_DAY;
-    }
-
-    /**
-     * Extracts the remaining whole-hour component ({@code 0..23}) after subtracting whole days.
-     *
-     * @param seconds duration in seconds (must be {@code >= 0})
-     * @return remaining hours within the day
-     * @throws ArgumentOutOfRangeException if {@code seconds} is negative
-     */
-    public static long secondsToHours(long seconds) {
-        requireNonNegative(seconds, "seconds");
-        return (seconds % SECONDS_PER_DAY) / SECONDS_PER_HOUR;
-    }
-
-    /**
-     * Extracts the remaining whole-minute component ({@code 0..59}) after subtracting whole hours.
-     *
-     * @param seconds duration in seconds (must be {@code >= 0})
-     * @return remaining minutes within the hour
-     * @throws ArgumentOutOfRangeException if {@code seconds} is negative
-     */
-    public static long secondsToMinutes(long seconds) {
-        requireNonNegative(seconds, "seconds");
-        return (seconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE;
-    }
-
-    /**
-     * Converts whole days into seconds with strict bounds and overflow checking.
-     *
-     * @param days number of days (must be {@code >= 0})
-     * @return equivalent duration in seconds
-     * @throws ArgumentOutOfRangeException if {@code days} is negative or overflows {@code long}
-     */
-    public static long daysToSeconds(long days) {
-        return multiplyChecked(days, SECONDS_PER_DAY, "days");
-    }
-
-    /**
-     * Converts whole hours into seconds with strict bounds and overflow checking.
-     *
-     * @param hours number of hours (must be {@code >= 0})
-     * @return equivalent duration in seconds
-     * @throws ArgumentOutOfRangeException if {@code hours} is negative or overflows {@code long}
-     */
-    public static long hoursToSeconds(long hours) {
-        return multiplyChecked(hours, SECONDS_PER_HOUR, "hours");
-    }
-
-    /**
-     * Converts whole minutes into seconds with strict bounds and overflow checking.
-     *
-     * @param minutes number of minutes (must be {@code >= 0})
-     * @return equivalent duration in seconds
-     * @throws ArgumentOutOfRangeException if {@code minutes} is negative or overflows {@code long}
-     */
-    public static long minutesToSeconds(long minutes) {
-        return multiplyChecked(minutes, SECONDS_PER_MINUTE, "minutes");
-    }
-
-    /**
-     * Validates that {@code value} is non-negative before conversion or formatting.
-     *
-     * @param value     numeric value to validate
-     * @param fieldName parameter name for diagnostics
-     * @throws ArgumentOutOfRangeException if {@code value} is negative
-     */
-    private static void requireNonNegative(long value, String fieldName) {
-        if (value < 0L) {
-            throw new ArgumentOutOfRangeException(fieldName + " must not be negative: " + value);
-        }
-    }
-
-    /**
-     * Multiplies {@code value} by {@code factor} after verifying {@code value >= 0} and catching arithmetic overflow.
-     *
-     * @param value     non-negative unit count
-     * @param factor    seconds per unit
-     * @param fieldName unit name for diagnostic messages
-     * @return equivalent duration in seconds
-     * @throws ArgumentOutOfRangeException if {@code value} is negative or the product overflows {@code long}
-     */
-    private static long multiplyChecked(long value, long factor, String fieldName) {
-        requireNonNegative(value, fieldName);
-        try {
-            return Math.multiplyExact(value, factor);
-        } catch (ArithmeticException ex) {
-            throw new ArgumentOutOfRangeException(fieldName + " overflows seconds range: " + value, ex);
-        }
-    }
-
-    /**
-     * Formats a non-negative duration in seconds into days, hours, and minutes using configured labels.
-     *
-     * @param totalSeconds total playtime in seconds (must be {@code >= 0})
+     * @param totalSeconds total playtime in seconds, or {@code null}
      * @return human-readable duration string
-     * @throws ArgumentOutOfRangeException if {@code totalSeconds} is negative
      */
-    public static String formatPlaytime(long totalSeconds) {
-        long days = secondsToDays(totalSeconds);
-        long hours = secondsToHours(totalSeconds);
-        long minutes = secondsToMinutes(totalSeconds);
+    public static String formatPlaytime(@Nullable Long totalSeconds) {
+        long safeSeconds = (totalSeconds == null || totalSeconds < 0L) ? 0L : totalSeconds;
+        long days = TimeUtils.secondsToDays(safeSeconds);
+        long hours = TimeUtils.secondsToHours(safeSeconds);
+        long minutes = TimeUtils.secondsToMinutes(safeSeconds);
 
         String daysLabel = ConfigHandler.getConfigMessage(Constants.DAYS, "Days");
         String hoursLabel = ConfigHandler.getConfigMessage(Constants.HOURS, "Hours");
@@ -179,153 +90,43 @@ public class TimeHandler {
     }
 
     /**
-     * Returns the localized singular or plural seconds unit label for the given non-negative amount.
-     *
-     * @param seconds number of seconds (must be {@code >= 0})
-     * @return localized unit label ({@code Second} for 0/1, {@code Seconds} for &gt; 1)
-     * @throws ArgumentOutOfRangeException if {@code seconds} is negative
-     */
-    public static String getSecondsUnit(long seconds) {
-        requireNonNegative(seconds, "seconds");
-        return seconds > 1L
-                ? ConfigHandler.getConfigMessage(Constants.SECONDS, "seconds")
-                : ConfigHandler.getConfigMessage(Constants.SECOND, "second");
-    }
-
-    /**
-     * Parses up to 4 unit-suffixed duration tokens (e.g. {@code "1d", "2h", "30m", "15s"}).
+     * Returns the localized singular or plural seconds unit label for the given amount.
      * <p>
-     * All tokens are validated before any multiplication is performed: bare numbers without a unit
-     * suffix, negative or signed values, decimal numbers, duplicate units, zero totals, and overflows
-     * are rejected deterministically.
+     * Null or negative values default safely to plural ({@code Seconds}) without throwing exceptions.
      *
-     * @param timeArgs slice containing only duration tokens (must contain 1 to 4 tokens)
-     * @return strictly positive duration in seconds
-     * @throws IllegalArgumentException    if {@code timeArgs} is {@code null} or empty
-     * @throws ArgumentOutOfRangeException if more than 4 tokens are passed, or any token is null, malformed,
-     *                                     missing a unit, negative, duplicated, sums to zero, or overflows {@code long}
+     * @param seconds number of seconds, or {@code null}
+     * @return localized unit label ({@code Second} for 1, {@code Seconds} otherwise)
      */
-    public static long parseTimeArguments(@Nullable String[] timeArgs) {
-        if (timeArgs == null || timeArgs.length == 0) {
-            throw new IllegalArgumentException("Expected at least 1 time unit argument");
-        }
-        if (timeArgs.length > 4) {
-            throw new ArgumentOutOfRangeException("Expected at most 4 time unit arguments, got " + timeArgs.length);
-        }
-
-        // Index order: 0 = days, 1 = hours, 2 = minutes, 3 = seconds
-        long[] units = new long[4];
-        boolean[] seen = new boolean[4];
-
-        // Parse and validate every token first before running unit conversions at the end
-        for (String rawToken : timeArgs) {
-            ParsedTimeToken parsed = parseSingleToken(rawToken);
-            int idx = unitIndex(parsed.unit());
-            if (seen[idx]) {
-                throw new ArgumentOutOfRangeException("Duplicate time unit: " + parsed.unit());
-            }
-            seen[idx] = true;
-            units[idx] = parsed.value();
-        }
-
-        if (units[0] == 0L && units[1] == 0L && units[2] == 0L && units[3] == 0L) {
-            throw new ArgumentOutOfRangeException("Total time must be greater than 0");
-        }
-        return computeTotalSeconds(units[0], units[1], units[2], units[3]);
+    public static String getSecondsUnit(@Nullable Long seconds) {
+        long safeSeconds = (seconds == null || seconds < 0L) ? 0L : seconds;
+        return safeSeconds == 1L
+                ? ConfigHandler.getConfigMessage(Constants.SECOND, "second")
+                : ConfigHandler.getConfigMessage(Constants.SECONDS, "seconds");
     }
 
     /**
-     * Maps a validated lowercase duration unit character ({@code d/h/m/s}) to its slot index.
+     * Parses command-line duration arguments by delegating exclusively to {@link TimeArgumentParser#parse(String[])}.
      *
-     * @param unit lowercase unit character
-     * @return slot index in {@code [0, 3]}
-     * @throws ArgumentOutOfRangeException if {@code unit} is unsupported
+     * @param timeArgs slice containing only duration tokens, or {@code null}/empty
+     * @return {@link TimeParseResult} containing strictly positive seconds or localized error config key
      */
-    private static int unitIndex(char unit) {
-        return switch (unit) {
-            case 'd' -> 0;
-            case 'h' -> 1;
-            case 'm' -> 2;
-            case 's' -> 3;
-            default -> throw new ArgumentOutOfRangeException("Unknown time unit: " + unit);
-        };
+    public static TimeParseResult parseTime(@Nullable String[] timeArgs) {
+        return TimeArgumentParser.parse(timeArgs);
     }
 
     /**
-     * Parses a single unit-suffixed duration token such as {@code "30m"} into its unit and magnitude.
+     * Adds playtime to an existing player record or creates a new seeded record if none exists.
      *
-     * @param rawToken raw token from command input
-     * @return validated {@link ParsedTimeToken}
-     * @throws ArgumentOutOfRangeException if {@code rawToken} is null, too short, negative, non-digit,
-     *                                     missing a supported unit ({@code d/h/m/s}), or overflows {@code long}
+     * @param playerId      target player UUID
+     * @param playerName    canonical player name
+     * @param firstJoinDate first join timestamp, or {@code null}
+     * @param seconds       positive seconds to add
+     * @return {@code true} if the player's playtime was updated
+     * @throws NotImplementedException until playtime persistence is wired
      */
-    private static ParsedTimeToken parseSingleToken(@Nullable String rawToken) {
-        if (rawToken == null) {
-            throw new ArgumentOutOfRangeException("Time argument must not be null");
-        }
-        String token = rawToken.trim();
-        if (token.length() < 2) {
-            throw new ArgumentOutOfRangeException("Missing numeric value or unit in token: " + token);
-        }
-
-        char unit = Character.toLowerCase(token.charAt(token.length() - 1));
-        if (unit != 'd' && unit != 'h' && unit != 'm' && unit != 's') {
-            throw new ArgumentOutOfRangeException("Missing or invalid time unit in token: " + token);
-        }
-
-        String numberPart = token.substring(0, token.length() - 1);
-        if (numberPart.startsWith("-")) {
-            throw new ArgumentOutOfRangeException("Negative time value is not allowed: " + token);
-        }
-        // Reject signs (+5s), underscores, and non-ASCII digits strictly
-        if (!isAllAsciiDigits(numberPart)) {
-            throw new ArgumentOutOfRangeException("Invalid numeric value in time token: " + token);
-        }
-
-        try {
-            return new ParsedTimeToken(unit, Long.parseLong(numberPart));
-        } catch (NumberFormatException ex) {
-            throw new ArgumentOutOfRangeException("Time token magnitude exceeds long bounds: " + token, ex);
-        }
-    }
-
-    /**
-     * Returns whether {@code text} is non-empty and contains only ASCII decimal digits ({@code '0'..'9'}).
-     *
-     * @param text numeric substring to inspect
-     * @return {@code true} if every character is an ASCII digit
-     */
-    private static boolean isAllAsciiDigits(String text) {
-        if (text.isEmpty()) {
-            return false;
-        }
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if (c < '0' || c > '9') {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Converts validated day, hour, minute, and second counts into total seconds using overflow-checked math.
-     *
-     * @param days    non-negative days
-     * @param hours   non-negative hours
-     * @param minutes non-negative minutes
-     * @param seconds non-negative seconds
-     * @return summed total seconds
-     * @throws ArgumentOutOfRangeException if any product or sum overflows {@code long}
-     */
-    private static long computeTotalSeconds(long days, long hours, long minutes, long seconds) {
-        try {
-            long totalSeconds = Math.addExact(daysToSeconds(days), hoursToSeconds(hours));
-            totalSeconds = Math.addExact(totalSeconds, minutesToSeconds(minutes));
-            return Math.addExact(totalSeconds, seconds);
-        } catch (ArithmeticException ex) {
-            throw new ArgumentOutOfRangeException("Total duration overflows long range", ex);
-        }
+    public boolean addTime(UUID playerId, String playerName, @Nullable Date firstJoinDate, long seconds) {
+        // TODO: Add playtime via DatabaseHandler and return false if rejected/overflowed
+        throw new NotImplementedException("Not yet implemented");
     }
 
     /**
@@ -335,36 +136,44 @@ public class TimeHandler {
      * @param name         player name
      * @param firstPlayed  first join date, or {@code null}
      * @param initiallyAfk {@code true} if the player is AFK on join
+     * @throws NotImplementedException until session tracking is implemented
      */
     public void handlePlayerJoin(UUID uuid, String name, @Nullable Date firstPlayed, boolean initiallyAfk) {
         // TODO: Track joining player in RAM cache and initialize database record asynchronously
+        throw new NotImplementedException("Not yet implemented");
     }
 
     /**
      * Pauses active session tracking when a player becomes AFK.
      *
      * @param uuid player UUID
+     * @throws NotImplementedException until session tracking is implemented
      */
     public void handleAfkStart(UUID uuid) {
         // TODO: Accrue active seconds, clear active timestamp, and flush asynchronously
+        throw new NotImplementedException("Not yet implemented");
     }
 
     /**
      * Resumes active session tracking when a player leaves AFK state.
      *
      * @param uuid player UUID
+     * @throws NotImplementedException until session tracking is implemented
      */
     public void handleAfkEnd(UUID uuid) {
         // TODO: Restore active timestamp in RAM cache
+        throw new NotImplementedException("Not yet implemented");
     }
 
     /**
      * Finalizes a disconnecting player's active session.
      *
      * @param uuid player UUID
+     * @throws NotImplementedException until session tracking is implemented
      */
     public void handlePlayerQuit(UUID uuid) {
         // TODO: Accrue active seconds, mark player offline, and flush pending time asynchronously
+        throw new NotImplementedException("Not yet implemented");
     }
 
     /**
@@ -372,53 +181,63 @@ public class TimeHandler {
      *
      * @param uuid player UUID
      * @return number of persisted seconds
+     * @throws NotImplementedException until session tracking is implemented
      */
     public long savePlayerTime(UUID uuid) {
         // TODO: Persist pending playtime for the given player
-        return 0L;
+        throw new NotImplementedException("Not yet implemented");
     }
 
     /**
      * Flushes accrued playtime for all active players.
+     *
+     * @throws NotImplementedException until session tracking is implemented
      */
     public void saveAllActivePlayers() {
         // TODO: Flush all pending session seconds in a database batch
+        throw new NotImplementedException("Not yet implemented");
     }
 
     /**
      * Flushes all pending seconds immediately.
      *
      * @return total number of persisted seconds
+     * @throws NotImplementedException until session tracking is implemented
      */
     public long flushPendingNow() {
         // TODO: Accrue active intervals and persist batch via DatabaseHandler
-        return 0L;
+        throw new NotImplementedException("Not yet implemented");
     }
 
     /**
      * Triggers an asynchronous flush of pending playtime.
+     *
+     * @throws NotImplementedException until session tracking is implemented
      */
     public void triggerAsyncFlush() {
         // TODO: Queue flushPendingNow on background writer
+        throw new NotImplementedException("Not yet implemented");
     }
 
     /**
      * Submits a write operation to the background database writer.
      *
      * @param task write task to execute
+     * @throws NotImplementedException until the background writer is implemented
      */
     public void submitWrite(Runnable task) {
         // TODO: Execute on single-threaded daemon DB writer once implemented
-        if (task != null) {
-            task.run();
-        }
+        throw new NotImplementedException("Not yet implemented");
     }
 
     /**
      * Saves all pending playtime and clears in-memory session state.
+     *
+     * @throws NotImplementedException until session tracking is implemented
      */
     public void saveAllAndClear() {
         // TODO: Stop auto-save, drain pending writes, and clear cache on disable
+        throw new NotImplementedException("Not yet implemented");
     }
 
     /**
@@ -426,19 +245,22 @@ public class TimeHandler {
      *
      * @param uuid player UUID
      * @return unsaved seconds
+     * @throws NotImplementedException until session tracking is implemented
      */
     public long getUnsavedSeconds(UUID uuid) {
         // TODO: Sum pending, in-flight, and active elapsed seconds
-        return 0L;
+        throw new NotImplementedException("Not yet implemented");
     }
 
     /**
      * Removes a player's tracking entry from the in-memory cache.
      *
      * @param uuid player UUID
+     * @throws NotImplementedException until session tracking is implemented
      */
     public void resetCacheEntry(UUID uuid) {
         // TODO: Remove cached player state after /ontime clear
+        throw new NotImplementedException("Not yet implemented");
     }
 
     /**
@@ -446,10 +268,11 @@ public class TimeHandler {
      *
      * @param uuid player UUID
      * @return {@code true} if tracked
+     * @throws NotImplementedException until session tracking is implemented
      */
     public boolean isTracked(UUID uuid) {
         // TODO: Return tracked online state from session map
-        return false;
+        throw new NotImplementedException("Not yet implemented");
     }
 
     /**
@@ -457,25 +280,31 @@ public class TimeHandler {
      *
      * @param uuid player UUID
      * @return active interval start instant, or {@code null}
+     * @throws NotImplementedException until session tracking is implemented
      */
     public @Nullable Instant getCachedTimestamp(UUID uuid) {
         // TODO: Return activeSince instant from session cache
-        return null;
+        throw new NotImplementedException("Not yet implemented");
     }
 
     /**
      * Starts or restarts the periodic auto-save task.
      *
      * @param plugin owning plugin instance
+     * @throws NotImplementedException until session tracking is implemented
      */
     public void startAutoSaveTask(JavaPlugin plugin) {
         // TODO: Schedule async repeating auto-save task from ConfigHandler
+        throw new NotImplementedException("Not yet implemented");
     }
 
     /**
      * Stops the periodic auto-save task if scheduled.
+     *
+     * @throws NotImplementedException until session tracking is implemented
      */
     public void stopAutoSaveTask() {
         // TODO: Cancel active auto-save BukkitTask
+        throw new NotImplementedException("Not yet implemented");
     }
 }

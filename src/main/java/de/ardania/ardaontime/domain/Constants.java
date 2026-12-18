@@ -20,6 +20,8 @@ public final class Constants {
     public static final String AUTO_SAVE_PERIOD = "autoSavePeriod";
     /** Config key defining the maximum number of entries in {@code /ontime top}. */
     public static final String TOP_LIST_MAX = "topListMax";
+    /** Config key limiting the maximum years allowed in a single {@code /ontime add} command. */
+    public static final String MAX_ADD_YEARS = "maxAddYears";
 
     // MySQL / MariaDB connection settings
     /** Config key for the database host. */
@@ -90,6 +92,8 @@ public final class Constants {
     public static final String ERR_EXECUTE = "ExecuteError";
     /** Config key sent when removing more playtime than a player has accrued. */
     public static final String ERR_AMOUNT_HIGHER_THAN_PLAYTIME = "AmountHigherThanPlaytimeError";
+    /** Config key sent when adding more playtime than allowed by {@code maxAddYears}. */
+    public static final String ERR_AMOUNT_HIGHER_THAN_MAX_ADD = "AmountHigherThanMaxAddError";
     /** Config key sent when the database cannot be reached. */
     public static final String ERR_NO_CONNECTION_TO_SQL = "NoConnectionToSQLError";
     /** Config key sent when the sender lacks the required permission. */

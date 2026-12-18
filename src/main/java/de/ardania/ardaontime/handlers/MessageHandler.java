@@ -4,6 +4,8 @@ import de.ardania.ardaontime.OnlineTimeTracker;
 import de.ardania.ardaontime.domain.Constants;
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
 
 import javax.annotation.Nullable;
 import java.util.IllegalFormatException;
@@ -35,15 +37,20 @@ public final class MessageHandler {
     }
 
     /**
-     * Sends a single preformatted chat message when both {@code sender} and {@code message} are non-null.
+     * Sends a single preformatted chat message when both {@code sender} and {@code message} are non-null,
+     * safely skipping {@link Player} recipients who have already disconnected.
      *
      * @param sender  target command sender, or {@code null} (no-op)
      * @param message message line to send, or {@code null} (no-op)
      */
     public static void sendMessage(@Nullable CommandSender sender, @Nullable String message) {
-        if (sender != null && message != null) {
-            sender.sendMessage(message);
+        if (sender == null || message == null) {
+            return;
         }
+        if (sender instanceof Player player && !player.isOnline()) {
+            return;
+        }
+        sender.sendMessage(message);
     }
 
     /**
@@ -148,8 +155,7 @@ public final class MessageHandler {
      * @return non-null {@link Logger} instance
      */
     public static Logger getLogger() {
-        return OnlineTimeTracker.PLUGIN != null
-                ? OnlineTimeTracker.PLUGIN.getLogger()
-                : Logger.getLogger("ArdaOnTime");
+        JavaPlugin plugin = OnlineTimeTracker.PLUGIN;
+        return plugin != null ? plugin.getLogger() : Logger.getLogger("ArdaOnTime");
     }
 }

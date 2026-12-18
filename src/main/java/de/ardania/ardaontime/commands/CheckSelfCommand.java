@@ -6,6 +6,7 @@ import de.ardania.ardaontime.handlers.DatabaseHandler;
 import de.ardania.ardaontime.handlers.MessageHandler;
 import de.ardania.ardaontime.handlers.PermissionHandler;
 import de.ardania.ardaontime.handlers.TimeHandler;
+import org.apache.commons.lang3.NotImplementedException;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -55,6 +56,6 @@ public class CheckSelfCommand {
         }
 
         // TODO: Query DatabaseHandler asynchronously, add TimeHandler unsaved seconds, and display formatted stats
-        MessageHandler.sendError(player, Constants.ERR_NO_CONNECTION_TO_SQL);
+        throw new NotImplementedException("Not yet implemented");
     }
 }

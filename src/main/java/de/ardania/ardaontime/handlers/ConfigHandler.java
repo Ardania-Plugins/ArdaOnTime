@@ -5,14 +5,13 @@ import org.bukkit.ChatColor;
 import org.bukkit.configuration.file.FileConfiguration;
 
 import javax.annotation.Nullable;
-import java.util.Objects;
 
 import static de.ardania.ardaontime.OnlineTimeTracker.PLUGIN;
 
 /**
  * Provides centralized, validated access to {@code config.yml} settings and color-translated messages.
  * <p>
- * Rejects {@code null} or blank configuration keys immediately with {@link IllegalArgumentException}
+ * Returns safe defaults when the configuration is uninitialized or keys are null/blank,
  * and normalizes invalid numeric connection settings (such as malformed ports) to safe defaults.
  */
 public class ConfigHandler {
@@ -21,27 +20,28 @@ public class ConfigHandler {
     private static final int MAX_TCP_PORT = 65535;
     private static final String DEFAULT_MYSQL_PORT = "3306";
 
-    private static @Nullable FileConfiguration config = null;
+    private static volatile @Nullable FileConfiguration config = null;
 
     /** Prevents instantiation of this static configuration utility. */
     private ConfigHandler() {
     }
 
     /**
-     * Initializes the configuration handler with an explicit {@link FileConfiguration}.
+     * Sets the active {@link FileConfiguration} used by all configuration lookups.
      *
      * @param configuration configuration instance to read from, or {@code null} to reset
      */
-    public static void init(@Nullable FileConfiguration configuration) {
+    public static void setConfig(@Nullable FileConfiguration configuration) {
         config = configuration;
     }
 
     /**
-     * Refreshes the cached configuration reference from {@code OnlineTimeTracker.PLUGIN}.
+     * Refreshes the cached configuration reference from {@code OnlineTimeTracker.PLUGIN}
+     * via {@link #setConfig(FileConfiguration)}.
      */
     public static void refreshConfig() {
         if (PLUGIN != null) {
-            config = PLUGIN.getConfig();
+            setConfig(PLUGIN.getConfig());
         }
     }
 
@@ -56,65 +56,59 @@ public class ConfigHandler {
     }
 
     /**
-     * Validates that a requested configuration key is neither {@code null} nor blank.
+     * Returns whether a requested configuration key is usable (non-null and non-blank).
      *
      * @param name configuration key to check
-     * @throws IllegalArgumentException if {@code name} is {@code null} or blank
+     * @return {@code true} if {@code name} is non-null and contains non-whitespace characters
      */
-    private static void requireKey(@Nullable String name) {
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Configuration key must not be null or blank");
-        }
+    private static boolean hasValidKey(@Nullable String name) {
+        return name != null && !name.isBlank();
     }
 
     /**
-     * Reads a raw string value from configuration, returning {@code ""} if missing or uninitialized.
+     * Reads a raw string value from configuration, returning {@code ""} if missing, blank, or uninitialized.
      *
-     * @param name configuration key (must not be {@code null} or blank)
+     * @param name configuration key
      * @return configured string or empty string
-     * @throws IllegalArgumentException if {@code name} is {@code null} or blank
      */
-    public static String getConfigText(String name) {
+    public static String getConfigText(@Nullable String name) {
         return getConfigText(name, "");
     }
 
     /**
      * Reads a raw string value from configuration with an explicit fallback default.
      *
-     * @param name         configuration key (must not be {@code null} or blank)
-     * @param defaultValue fallback value returned when the key is missing or config is uninitialized
+     * @param name         configuration key
+     * @param defaultValue fallback value returned when the key is invalid, missing, or config is uninitialized
      * @return configured string or {@code defaultValue}
-     * @throws IllegalArgumentException if {@code name} is {@code null} or blank
      */
-    public static String getConfigText(String name, String defaultValue) {
-        requireKey(name);
-        if (config == null) {
+    public static String getConfigText(@Nullable String name, String defaultValue) {
+        FileConfiguration current = config;
+        if (!hasValidKey(name) || current == null) {
             return defaultValue;
         }
-        String text = config.getString(name);
+        String text = current.getString(name);
         return text == null ? defaultValue : text;
     }
 
     /**
      * Reads a message string and translates {@code &} color codes.
      *
-     * @param name configuration key (must not be {@code null} or blank)
+     * @param name configuration key
      * @return color-translated message or empty string
-     * @throws IllegalArgumentException if {@code name} is {@code null} or blank
      */
-    public static String getConfigMessage(String name) {
+    public static String getConfigMessage(@Nullable String name) {
         return getConfigMessage(name, "");
     }
 
     /**
      * Reads a message string with a fallback default and translates {@code &} color codes.
      *
-     * @param name         configuration key (must not be {@code null} or blank)
-     * @param defaultValue fallback value returned when the key is missing
+     * @param name         configuration key
+     * @param defaultValue fallback value returned when the key is invalid or missing
      * @return color-translated message
-     * @throws IllegalArgumentException if {@code name} is {@code null} or blank
      */
-    public static String getConfigMessage(String name, String defaultValue) {
+    public static String getConfigMessage(@Nullable String name, String defaultValue) {
         String message = getConfigText(name, defaultValue);
         return translateColorCodes(message);
     }
@@ -122,17 +116,19 @@ public class ConfigHandler {
     /**
      * Reads a message string, replaces {@code variable} with {@code replacement}, and translates color codes.
      *
-     * @param name        configuration key (must not be {@code null} or blank)
-     * @param variable    placeholder token to replace (must not be {@code null})
+     * @param name        configuration key
+     * @param variable    placeholder token to replace
      * @param replacement replacement value (treated as empty string if {@code null})
      * @return formatted and color-translated message
-     * @throws IllegalArgumentException if {@code name} is {@code null} or blank
-     * @throws NullPointerException     if {@code variable} is {@code null}
      */
-    public static String getConfigMessage(String name, String variable, @Nullable String replacement) {
-        requireKey(name);
-        Objects.requireNonNull(variable, "variable must not be null");
+    public static String getConfigMessage(@Nullable String name, @Nullable String variable, @Nullable String replacement) {
+        if (!hasValidKey(name)) {
+            return "";
+        }
         String message = getConfigText(name);
+        if (variable == null) {
+            return translateColorCodes(message);
+        }
         String safeReplacement = replacement == null ? "" : replacement;
         return translateColorCodes(message.replace(variable, safeReplacement));
     }
@@ -154,82 +150,77 @@ public class ConfigHandler {
      * @return configured double value
      * @throws IllegalArgumentException if {@code name} is {@code null} or blank
      */
-    public static double getConfigDouble(String name) {
-        requireKey(name);
-        if (config == null) {
+    public static double getConfigDouble(@Nullable String name) {
+        FileConfiguration current = config;
+        if (!hasValidKey(name) || current == null) {
             return 0.0;
         }
-        return config.getDouble(name);
+        return current.getDouble(name);
     }
 
     /**
      * Reads a boolean value from configuration, defaulting to {@code false}.
      *
-     * @param name configuration key (must not be {@code null} or blank)
+     * @param name configuration key
      * @return configured boolean value
-     * @throws IllegalArgumentException if {@code name} is {@code null} or blank
      */
-    public static boolean getConfigBoolean(String name) {
+    public static boolean getConfigBoolean(@Nullable String name) {
         return getConfigBoolean(name, false);
     }
 
     /**
      * Reads a boolean value from configuration with a fallback default.
      *
-     * @param name         configuration key (must not be {@code null} or blank)
-     * @param defaultValue fallback value when missing
+     * @param name         configuration key
+     * @param defaultValue fallback value when invalid or missing
      * @return configured boolean value
-     * @throws IllegalArgumentException if {@code name} is {@code null} or blank
      */
-    public static boolean getConfigBoolean(String name, boolean defaultValue) {
-        requireKey(name);
-        if (config == null) {
+    public static boolean getConfigBoolean(@Nullable String name, boolean defaultValue) {
+        FileConfiguration current = config;
+        if (!hasValidKey(name) || current == null) {
             return defaultValue;
         }
-        return config.getBoolean(name, defaultValue);
+        return current.getBoolean(name, defaultValue);
     }
 
     /**
      * Reads an integer value from configuration, defaulting to {@code 0}.
      *
-     * @param name configuration key (must not be {@code null} or blank)
+     * @param name configuration key
      * @return configured integer value
-     * @throws IllegalArgumentException if {@code name} is {@code null} or blank
      */
-    public static int getConfigInt(String name) {
+    public static int getConfigInt(@Nullable String name) {
         return getConfigInt(name, 0);
     }
 
     /**
      * Reads an integer value from configuration with a fallback default.
      *
-     * @param name         configuration key (must not be {@code null} or blank)
-     * @param defaultValue fallback value when missing
+     * @param name         configuration key
+     * @param defaultValue fallback value when invalid or missing
      * @return configured integer value
-     * @throws IllegalArgumentException if {@code name} is {@code null} or blank
      */
-    public static int getConfigInt(String name, int defaultValue) {
-        requireKey(name);
-        if (config == null) {
+    public static int getConfigInt(@Nullable String name, int defaultValue) {
+        FileConfiguration current = config;
+        if (!hasValidKey(name) || current == null) {
             return defaultValue;
         }
-        return config.getInt(name, defaultValue);
+        return current.getInt(name, defaultValue);
     }
 
     /**
      * Reads a long integer value from configuration with a fallback default.
      *
-     * @param name         configuration key (must not be {@code null} or blank)
-     * @param defaultValue fallback value when missing
+     * @param name         configuration key
+     * @param defaultValue fallback value when invalid or missing
      * @return configured long value
-     * @throws IllegalArgumentException if {@code name} is {@code null} or blank
      */
-    public static long getConfigLong(String name, long defaultValue) {
-        requireKey(name);
-        if (config == null) {
+    public static long getConfigLong(@Nullable String name, long defaultValue) {
+        FileConfiguration current = config;
+        if (!hasValidKey(name) || current == null) {
             return defaultValue;
         }
-        return config.getLong(name, defaultValue);
+        return current.getLong(name, defaultValue);
     }
 
     /**
@@ -269,12 +260,21 @@ public class ConfigHandler {
     }
 
     /**
-     * Returns the maximum number of entries displayed in {@code /ontime top}, clamped to at least 1.
+     * Returns the maximum number of entries displayed in {@code /ontime top}, clamped to {@code [1, 1000]}.
      *
-     * @return positive maximum leaderboard size
+     * @return bounded maximum leaderboard size
      */
     public static int getTopListMax() {
-        return Math.max(1, getConfigInt(Constants.TOP_LIST_MAX, 10));
+        return Math.max(1, Math.min(1000, getConfigInt(Constants.TOP_LIST_MAX, 10)));
+    }
+
+    /**
+     * Returns the maximum duration in years allowed per {@code /ontime add} command, clamped to {@code [1, 100]}.
+     *
+     * @return bounded maximum years per add operation
+     */
+    public static int getMaxAddYears() {
+        return Math.max(1, Math.min(100, getConfigInt(Constants.MAX_ADD_YEARS, 1)));
     }
 
     /**
