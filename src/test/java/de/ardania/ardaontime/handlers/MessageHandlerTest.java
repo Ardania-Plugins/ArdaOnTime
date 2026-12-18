@@ -4,6 +4,7 @@ import de.ardania.ardaontime.commands.HelpCommand;
 import de.ardania.ardaontime.domain.Constants;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -12,10 +13,10 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -39,7 +40,7 @@ class MessageHandlerTest {
         config.set(Constants.HELP_PAGE, "Help Page");
         config.set(Constants.PLAYER, "Player");
         config.set(Constants.TIME, "Time");
-        ConfigHandler.init(config);
+        ConfigHandler.setConfig(config);
     }
 
     /** Verifies {@link MessageHandler} gracefully handles null inputs and broken format strings. */
@@ -66,13 +67,22 @@ class MessageHandlerTest {
         // Mismatched format arguments in admin-edited config must fall back safely without throwing
         assertDoesNotThrow(() -> MessageHandler.sendFormattedInfo(sender, BROKEN_FORMAT_KEY, "NotANumber"));
         verify(sender).sendMessage(MessageHandler.getPrefix() + " %d %d");
+
+        Player offlinePlayer = Mockito.mock(Player.class);
+        when(offlinePlayer.isOnline()).thenReturn(false);
+        MessageHandler.sendMessage(offlinePlayer, "Should be skipped");
+        verify(offlinePlayer, never()).sendMessage(anyString());
+
+        Player onlinePlayer = Mockito.mock(Player.class);
+        when(onlinePlayer.isOnline()).thenReturn(true);
+        MessageHandler.sendMessage(onlinePlayer, "Should be delivered");
+        verify(onlinePlayer).sendMessage("Should be delivered");
     }
 
     /** Verifies {@link HelpCommand} handles a null plugin reference and formats permission-filtered lines. */
     @Test
     void helpCommandHandlesNullPluginAndSendsFormattedLines() {
         HelpCommand helpCommand = new HelpCommand(null);
-        assertNull(helpCommand.getPlugin());
         assertEquals("unknown", helpCommand.getPluginVersion());
         assertDoesNotThrow(() -> helpCommand.execute(null));
 

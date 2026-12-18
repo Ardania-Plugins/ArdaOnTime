@@ -28,7 +28,7 @@ public class OnlineTimeTracker extends JavaPlugin {
     public static @Nullable JavaPlugin PLUGIN;
 
     /** Optional EssentialsX plugin instance, or {@code null} if not installed or disabled. */
-    public static @Nullable Essentials essentials;
+    private @Nullable Essentials essentials;
 
     private @Nullable DatabaseHandler databaseHandler;
     private @Nullable TimeHandler timeHandler;
@@ -104,7 +104,7 @@ public class OnlineTimeTracker extends JavaPlugin {
         // TODO: Inject TimeHandler and AFK state predicate into listeners
         pluginManager.registerEvents(new PlayerConnectionListener(), this);
         if (essentials != null) {
-            pluginManager.registerEvents(new StatusChangeListener(), this);
+            pluginManager.registerEvents(new StatusChangeListener(essentials), this);
         }
     }
 
@@ -168,12 +168,19 @@ public class OnlineTimeTracker extends JavaPlugin {
      */
     @Override
     public void onDisable() {
-        if (timeHandler != null) {
-            timeHandler.saveAllAndClear();
+        try {
+            if (timeHandler != null) {
+                timeHandler.saveAllAndClear();
+            }
+        } finally {
+            try {
+                if (databaseHandler != null) {
+                    databaseHandler.closeConnection();
+                }
+            } finally {
+                essentials = null;
+                PLUGIN = null;
+            }
         }
-        if (databaseHandler != null) {
-            databaseHandler.closeConnection();
-        }
-        essentials = null;
     }
 }

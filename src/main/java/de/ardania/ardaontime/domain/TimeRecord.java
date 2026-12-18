@@ -25,9 +25,8 @@ public class TimeRecord {
      * @param playerName last recorded player name (must not be {@code null} or blank)
      * @param playTime   accumulated playtime in seconds (must be {@code >= 0})
      * @param joinDate   first join timestamp, or {@code null} if unknown
-     * @throws NullPointerException        if {@code playerId} is {@code null}
-     * @throws IllegalArgumentException    if {@code playerName} is {@code null} or blank
-     * @throws ArgumentOutOfRangeException if {@code playTime} is negative
+     * @throws NullPointerException     if {@code playerId} is {@code null}
+     * @throws IllegalArgumentException if {@code playerName} is {@code null}/blank or {@code playTime} is negative
      */
     public TimeRecord(UUID playerId, String playerName, long playTime, @Nullable Date joinDate) {
         this.playerId = Objects.requireNonNull(playerId, "playerId must not be null");
@@ -35,7 +34,7 @@ public class TimeRecord {
             throw new IllegalArgumentException("playerName must not be null or blank");
         }
         if (playTime < 0L) {
-            throw new ArgumentOutOfRangeException("playTime must not be negative: " + playTime);
+            throw new IllegalArgumentException("playTime must not be negative: " + playTime);
         }
         this.playerName = playerName;
         this.playTime = playTime;

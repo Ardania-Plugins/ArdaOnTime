@@ -26,7 +26,7 @@ public class HelpCommand {
     private final String pluginVersion;
 
     /**
-     * Creates a new {@link HelpCommand}, storing the plugin reference and resolving its version safely.
+     * Creates a new {@link HelpCommand}, storing the plugin reference internally and resolving its version.
      *
      * @param plugin owning plugin instance used to resolve version metadata, or {@code null} in standalone tests
      */
@@ -46,10 +46,11 @@ public class HelpCommand {
             return "unknown";
         }
         PluginDescriptionFile description = plugin.getDescription();
-        if (description == null || description.getVersion() == null || description.getVersion().isBlank()) {
+        if (description == null) {
             return "unknown";
         }
-        return description.getVersion();
+        String version = description.getVersion();
+        return (version == null || version.isBlank()) ? "unknown" : version;
     }
 
     /**
@@ -71,7 +72,7 @@ public class HelpCommand {
     }
 
     /**
-     * Assembles the complete permission-filtered help page as formatted chat lines.
+     * Assembles the permission-filtered help page directly as formatted chat lines.
      *
      * @param sender recipient whose permissions determine visible commands, or {@code null}
      * @return ordered list of formatted chat lines ready for {@link MessageHandler#sendMessages}
@@ -88,83 +89,53 @@ public class HelpCommand {
         String timeWord = ConfigHandler.getConfigMessage(Constants.TIME, "Time");
 
         lines.add(MessageHandler.getPrefix() + " " + prefixName + " " + helpPage + ":");
-        appendCommandEntries(lines, sender, playerWord, timeWord);
+
+        if (PermissionHandler.canCheck(sender)) {
+            String desc = ConfigHandler.getConfigMessage(Constants.HELP_CHECK, "Shows you your playing time.");
+            lines.add(CMD_BAR + "/ontime\n" + DESC_BAR + desc);
+        }
+
+        if (PermissionHandler.canCheckOthers(sender)) {
+            String desc = ConfigHandler.getConfigMessage(
+                    Constants.HELP_CHECK_OTHERS, "Check the online time of the player.");
+            lines.add(CMD_BAR + "/ontime check <" + playerWord + ">\n" + DESC_BAR + desc);
+        }
+
+        if (PermissionHandler.canTop(sender)) {
+            String desc = ConfigHandler.getConfigMessage(
+                    Constants.HELP_TOP, "Check out the online time of the top players.");
+            lines.add(CMD_BAR + "/ontime top\n" + DESC_BAR + desc);
+        }
+
+        if (PermissionHandler.canAdd(sender)) {
+            String desc = ConfigHandler.getConfigMessage(
+                    Constants.HELP_ADD_TIME, "Adds the specified time to the player.");
+            lines.add(CMD_BAR + "/ontime add <" + playerWord + "> <" + timeWord + ">\n" + DESC_BAR + desc);
+        }
+
+        if (PermissionHandler.canRemove(sender)) {
+            String desc = ConfigHandler.getConfigMessage(
+                    Constants.HELP_REMOVE_TIME, "Removes the specified time from the player.");
+            lines.add(CMD_BAR + "/ontime remove <" + playerWord + "> <" + timeWord + ">\n" + DESC_BAR + desc);
+        }
+
+        if (PermissionHandler.canReload(sender)) {
+            String desc = ConfigHandler.getConfigMessage(Constants.HELP_RELOAD, "Reloads the config.");
+            lines.add(CMD_BAR + "/ontime reload\n" + DESC_BAR + desc);
+        }
+
+        if (PermissionHandler.canClear(sender)) {
+            String desc = ConfigHandler.getConfigMessage(
+                    Constants.HELP_CLEAR, "Removes the stored data from the specified player.");
+            String warning = ConfigHandler.getConfigMessage(
+                    Constants.WARN_NO_UNDO, "Attention: This cannot be undone!");
+            lines.add(CMD_BAR + "/ontime clear <" + playerWord + ">\n"
+                    + DESC_BAR + desc + "\n"
+                    + CMD_BAR + ChatColor.DARK_RED + warning);
+        }
+
         lines.add(ChatColor.GRAY + "ArdaOnTime Version " + pluginVersion);
         return lines;
-    }
-
-    /**
-     * Appends all subcommand help entries that {@code sender} is permitted to invoke.
-     *
-     * @param lines      target output list
-     * @param sender     command sender checked for per-command permissions
-     * @param playerWord localized player placeholder word
-     * @param timeWord   localized time placeholder word
-     */
-    private static void appendCommandEntries(
-            List<String> lines,
-            CommandSender sender,
-            String playerWord,
-            String timeWord
-    ) {
-        appendHelpEntry(lines, PermissionHandler.canCheck(sender),
-                "/ontime", Constants.HELP_CHECK, "Shows you your playing time.");
-        appendHelpEntry(lines, PermissionHandler.canCheckOthers(sender),
-                "/ontime check <" + playerWord + ">", Constants.HELP_CHECK_OTHERS,
-                "Check the online time of the player.");
-        appendHelpEntry(lines, PermissionHandler.canTop(sender),
-                "/ontime top", Constants.HELP_TOP, "Check out the online time of the top players.");
-        appendHelpEntry(lines, PermissionHandler.canAdd(sender),
-                "/ontime add <" + playerWord + "> <" + timeWord + ">", Constants.HELP_ADD_TIME,
-                "Adds the specified time to the player.");
-        appendHelpEntry(lines, PermissionHandler.canRemove(sender),
-                "/ontime remove <" + playerWord + "> <" + timeWord + ">", Constants.HELP_REMOVE_TIME,
-                "Removes the specified time from the player.");
-        appendHelpEntry(lines, PermissionHandler.canReload(sender),
-                "/ontime reload", Constants.HELP_RELOAD, "Reloads the config.");
-        appendClearEntry(lines, PermissionHandler.canClear(sender), playerWord);
-    }
-
-    /**
-     * Appends a single two-line formatted command/description entry if {@code permitted} is {@code true}.
-     *
-     * @param lines        target output list
-     * @param permitted    whether the sender has permission for this command
-     * @param usage        command usage syntax line
-     * @param descKey      configuration key for the description
-     * @param fallbackDesc default English description if {@code descKey} is absent
-     */
-    private static void appendHelpEntry(
-            List<String> lines,
-            boolean permitted,
-            String usage,
-            String descKey,
-            String fallbackDesc
-    ) {
-        if (!permitted) {
-            return;
-        }
-        String description = ConfigHandler.getConfigMessage(descKey, fallbackDesc);
-        lines.add(CMD_BAR + usage + "\n" + DESC_BAR + description);
-    }
-
-    /**
-     * Appends the destructive {@code /ontime clear} entry along with its red no-undo warning when permitted.
-     *
-     * @param lines      target output list
-     * @param permitted  whether the sender holds {@code ardaontime.clear}
-     * @param playerWord localized player placeholder word
-     */
-    private static void appendClearEntry(List<String> lines, boolean permitted, String playerWord) {
-        if (!permitted) {
-            return;
-        }
-        String description = ConfigHandler.getConfigMessage(
-                Constants.HELP_CLEAR, "Removes the stored data from the specified player.");
-        String warning = ConfigHandler.getConfigMessage(Constants.WARN_NO_UNDO, "Attention: This cannot be undone!");
-        lines.add(CMD_BAR + "/ontime clear <" + playerWord + ">\n"
-                + DESC_BAR + description + "\n"
-                + CMD_BAR + ChatColor.DARK_RED + warning);
     }
 
     /**
@@ -174,14 +145,5 @@ public class HelpCommand {
      */
     public String getPluginVersion() {
         return pluginVersion;
-    }
-
-    /**
-     * Returns the owning plugin instance passed to the constructor, or {@code null} in standalone tests.
-     *
-     * @return owning {@link OnlineTimeTracker} or {@code null}
-     */
-    public @Nullable OnlineTimeTracker getPlugin() {
-        return plugin;
     }
 }

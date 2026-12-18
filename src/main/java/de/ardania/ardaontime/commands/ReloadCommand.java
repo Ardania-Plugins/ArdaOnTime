@@ -7,27 +7,29 @@ import de.ardania.ardaontime.handlers.PermissionHandler;
 import org.bukkit.command.CommandSender;
 
 import javax.annotation.Nullable;
+import java.util.Objects;
 
 /**
  * Reloads plugin configuration and refreshes runtime components.
  */
 public class ReloadCommand {
 
-    private final @Nullable OnlineTimeTracker plugin;
+    private final OnlineTimeTracker plugin;
 
     /**
      * Creates a new {@link ReloadCommand}.
      *
-     * @param plugin owning plugin instance
+     * @param plugin owning plugin instance (must not be {@code null})
+     * @throws NullPointerException if {@code plugin} is {@code null}
      */
-    public ReloadCommand(@Nullable OnlineTimeTracker plugin) {
-        this.plugin = plugin;
+    public ReloadCommand(OnlineTimeTracker plugin) {
+        this.plugin = Objects.requireNonNull(plugin, "plugin must not be null");
     }
 
     /**
      * Executes the {@code /ontime reload} command.
      *
-     * @param sender command sender
+     * @param sender command sender, or {@code null} (no-op)
      */
     public void execute(@Nullable CommandSender sender) {
         if (sender == null) {
@@ -35,10 +37,6 @@ public class ReloadCommand {
         }
         if (!PermissionHandler.canReload(sender)) {
             MessageHandler.sendError(sender, Constants.ERR_NO_PERMISSION);
-            return;
-        }
-        if (plugin == null) {
-            MessageHandler.sendError(sender, Constants.ERR_EXECUTE);
             return;
         }
 

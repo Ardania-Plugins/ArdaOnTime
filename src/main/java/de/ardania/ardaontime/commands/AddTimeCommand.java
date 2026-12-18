@@ -2,12 +2,15 @@ package de.ardania.ardaontime.commands;
 
 import de.ardania.ardaontime.OnlineTimeTracker;
 import de.ardania.ardaontime.domain.Constants;
+import de.ardania.ardaontime.handlers.ConfigHandler;
 import de.ardania.ardaontime.handlers.DatabaseHandler;
 import de.ardania.ardaontime.handlers.MessageHandler;
 import de.ardania.ardaontime.handlers.PermissionHandler;
 import de.ardania.ardaontime.handlers.TimeHandler;
-import de.ardania.ardaontime.utils.TimeArgumentParser;
-import de.ardania.ardaontime.utils.TimeArgumentParser.TimeParseResult;
+import de.ardania.ardaontime.handlers.TimeHandler.TimeParseResult;
+import de.ardania.ardaontime.utils.PlayerNameUtils;
+import de.ardania.ardaontime.utils.TimeUtils;
+import org.apache.commons.lang3.NotImplementedException;
 import org.bukkit.command.CommandSender;
 
 import javax.annotation.Nullable;
@@ -58,15 +61,25 @@ public class AddTimeCommand {
             MessageHandler.sendError(sender, Constants.ERR_MISSING_ARGS);
             return;
         }
+        String targetName = PlayerNameUtils.sanitizePlayerName(args[1]);
+        if (targetName == null) {
+            MessageHandler.sendError(sender, Constants.ERR_PLAYER_NOT_FOUND);
+            return;
+        }
 
         String[] timeArgs = Arrays.copyOfRange(args, 2, args.length);
-        TimeParseResult parsed = TimeArgumentParser.parse(timeArgs);
+        TimeParseResult parsed = TimeHandler.parseTime(timeArgs);
         if (!parsed.isValid()) {
             MessageHandler.sendError(sender, parsed.errorConfigKey());
             return;
         }
+        Long maxAddSeconds = TimeUtils.yearsToSeconds(ConfigHandler.getMaxAddYears());
+        if (maxAddSeconds != null && parsed.seconds() > maxAddSeconds) {
+            MessageHandler.sendError(sender, Constants.ERR_AMOUNT_HIGHER_THAN_MAX_ADD);
+            return;
+        }
 
-        // TODO: Resolve target player, add parsed.seconds() via DatabaseHandler on TimeHandler writer, and send feedback
-        MessageHandler.sendError(sender, Constants.ERR_NO_CONNECTION_TO_SQL);
+        // TODO: Resolve target player, call timeHandler.addTime(...) asynchronously, and send feedback
+        throw new NotImplementedException("Not yet implemented");
     }
 }

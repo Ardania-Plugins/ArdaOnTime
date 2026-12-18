@@ -6,6 +6,7 @@ import de.ardania.ardaontime.handlers.DatabaseHandler;
 import de.ardania.ardaontime.handlers.MessageHandler;
 import de.ardania.ardaontime.handlers.PermissionHandler;
 import de.ardania.ardaontime.handlers.TimeHandler;
+import org.apache.commons.lang3.NotImplementedException;
 import org.bukkit.command.CommandSender;
 
 import javax.annotation.Nullable;
@@ -49,6 +50,6 @@ public class TopCommand {
         }
 
         // TODO: Fetch top entries from DatabaseHandler, merge live session seconds, and send formatted leaderboard
-        MessageHandler.sendError(sender, Constants.ERR_NO_CONNECTION_TO_SQL);
+        throw new NotImplementedException("Not yet implemented");
     }
 }

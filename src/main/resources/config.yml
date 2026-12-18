@@ -13,6 +13,9 @@ autoSavePeriod: 5
 # Maximum length of 'top player' lists
 topListMax: 10
 
+# Maximum duration (in years) that can be added in a single /ontime add command
+maxAddYears: 1
+
 # MySQL
 mysql:
   host: 127.0.0.1
@@ -51,6 +54,7 @@ CommandIsMissingArgsError: "This command is not complete."
 PlayerNotFoundError: "The specified player could not be found."
 ExecuteError: "An error occurred while executing the command."
 AmountHigherThanPlaytimeError: "The specified time is greater than the playing time of this player. A player cannot have negative playing time."
+AmountHigherThanMaxAddError: "The specified time exceeds the maximum allowed amount that can be added at once."
 NoConnectionToSQLError: "Could not connect to the database."
 NoPermissionError: "You do not have the permission to do this."
 InvalidCommandError: "Unknown command. Use /ontime help for a list of commands."
