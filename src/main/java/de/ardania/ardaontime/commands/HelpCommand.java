@@ -9,7 +9,6 @@ import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.PluginDescriptionFile;
 
-import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,8 +20,9 @@ public class HelpCommand {
 
     private static final String CMD_BAR = ChatColor.RESET + "| " + ChatColor.AQUA;
     private static final String DESC_BAR = ChatColor.RESET + "| " + ChatColor.BLUE;
+    private static final String HELP_ENTRY_FORMAT = CMD_BAR + "%1$s\n" + DESC_BAR + "%2$s";
 
-    private final @Nullable OnlineTimeTracker plugin;
+    private final OnlineTimeTracker plugin;
     private final String pluginVersion;
 
     /**
@@ -30,7 +30,7 @@ public class HelpCommand {
      *
      * @param plugin owning plugin instance used to resolve version metadata, or {@code null} in standalone tests
      */
-    public HelpCommand(@Nullable OnlineTimeTracker plugin) {
+    public HelpCommand(OnlineTimeTracker plugin) {
         this.plugin = plugin;
         this.pluginVersion = resolvePluginVersion(plugin);
     }
@@ -41,7 +41,7 @@ public class HelpCommand {
      * @param plugin plugin instance or {@code null}
      * @return non-blank version string
      */
-    private static String resolvePluginVersion(@Nullable OnlineTimeTracker plugin) {
+    private static String resolvePluginVersion(OnlineTimeTracker plugin) {
         if (plugin == null) {
             return "unknown";
         }
@@ -58,7 +58,7 @@ public class HelpCommand {
      *
      * @param sender command sender, or {@code null} (no-op)
      */
-    public void execute(@Nullable CommandSender sender) {
+    public void execute(CommandSender sender) {
         if (sender == null) {
             return;
         }
@@ -77,64 +77,73 @@ public class HelpCommand {
      * @param sender recipient whose permissions determine visible commands, or {@code null}
      * @return ordered list of formatted chat lines ready for {@link MessageHandler#sendMessages}
      */
-    List<String> buildHelpLines(@Nullable CommandSender sender) {
+    private List<String> buildHelpLines(CommandSender sender) {
         List<String> lines = new ArrayList<>();
         if (sender == null) {
             return lines;
         }
 
-        String prefixName = ConfigHandler.getConfigMessage(Constants.PLUGIN_PREFIX, "OnTime");
+        String prefix = MessageHandler.getPrefix();
         String helpPage = ConfigHandler.getConfigMessage(Constants.HELP_PAGE, "Help Page");
         String playerWord = ConfigHandler.getConfigMessage(Constants.PLAYER, "Player");
         String timeWord = ConfigHandler.getConfigMessage(Constants.TIME, "Time");
 
-        lines.add(MessageHandler.getPrefix() + " " + prefixName + " " + helpPage + ":");
+        String initialLine = String.format("%1$s %2$s:", prefix, helpPage);
+        lines.add(initialLine);
 
         if (PermissionHandler.canCheck(sender)) {
-            String desc = ConfigHandler.getConfigMessage(Constants.HELP_CHECK, "Shows you your playing time.");
-            lines.add(CMD_BAR + "/ontime\n" + DESC_BAR + desc);
+            String desc = ConfigHandler.getConfigMessage(Constants.HELP_CHECK, "Shows your playing time.");
+            String cmd = "/ontime";
+            String line = String.format(HELP_ENTRY_FORMAT, cmd, desc);
+            lines.add(line);
         }
 
         if (PermissionHandler.canCheckOthers(sender)) {
-            String desc = ConfigHandler.getConfigMessage(
-                    Constants.HELP_CHECK_OTHERS, "Check the online time of the player.");
-            lines.add(CMD_BAR + "/ontime check <" + playerWord + ">\n" + DESC_BAR + desc);
+            String desc = ConfigHandler.getConfigMessage(Constants.HELP_CHECK_OTHERS, "Check the online time of the player.");
+            String cmd = String.format("/ontime check <%s>", playerWord);
+            String line = String.format(HELP_ENTRY_FORMAT, cmd, desc);
+            lines.add(line);
         }
 
         if (PermissionHandler.canTop(sender)) {
-            String desc = ConfigHandler.getConfigMessage(
-                    Constants.HELP_TOP, "Check out the online time of the top players.");
-            lines.add(CMD_BAR + "/ontime top\n" + DESC_BAR + desc);
+            String desc = ConfigHandler.getConfigMessage(Constants.HELP_TOP, "Check out the online time of the top players.");
+            String cmd = "/ontime top";
+            String line = String.format(HELP_ENTRY_FORMAT, cmd, desc);
+            lines.add(line);
         }
 
         if (PermissionHandler.canAdd(sender)) {
-            String desc = ConfigHandler.getConfigMessage(
-                    Constants.HELP_ADD_TIME, "Adds the specified time to the player.");
-            lines.add(CMD_BAR + "/ontime add <" + playerWord + "> <" + timeWord + ">\n" + DESC_BAR + desc);
+            String desc = ConfigHandler.getConfigMessage(Constants.HELP_ADD_TIME, "Adds the specified time to the player.");
+            String cmd = String.format("/ontime add <%1$s> <%2$s>", playerWord, timeWord);
+            String line = String.format(HELP_ENTRY_FORMAT, cmd, desc);
+            lines.add(line);
         }
 
         if (PermissionHandler.canRemove(sender)) {
-            String desc = ConfigHandler.getConfigMessage(
-                    Constants.HELP_REMOVE_TIME, "Removes the specified time from the player.");
-            lines.add(CMD_BAR + "/ontime remove <" + playerWord + "> <" + timeWord + ">\n" + DESC_BAR + desc);
+            String desc = ConfigHandler.getConfigMessage(Constants.HELP_REMOVE_TIME, "Removes the specified time from the player.");
+            String cmd = String.format("/ontime remove <%1$s> <%2$s>", playerWord, timeWord);
+            String line = String.format(HELP_ENTRY_FORMAT, cmd, desc);
+            lines.add(line);
         }
 
         if (PermissionHandler.canReload(sender)) {
             String desc = ConfigHandler.getConfigMessage(Constants.HELP_RELOAD, "Reloads the config.");
-            lines.add(CMD_BAR + "/ontime reload\n" + DESC_BAR + desc);
+            String cmd = "/ontime reload";
+            String line = String.format(HELP_ENTRY_FORMAT, cmd, desc);
+            lines.add(line);
         }
 
         if (PermissionHandler.canClear(sender)) {
-            String desc = ConfigHandler.getConfigMessage(
-                    Constants.HELP_CLEAR, "Removes the stored data from the specified player.");
-            String warning = ConfigHandler.getConfigMessage(
-                    Constants.WARN_NO_UNDO, "Attention: This cannot be undone!");
-            lines.add(CMD_BAR + "/ontime clear <" + playerWord + ">\n"
-                    + DESC_BAR + desc + "\n"
-                    + CMD_BAR + ChatColor.DARK_RED + warning);
+            String desc = ConfigHandler.getConfigMessage(Constants.HELP_CLEAR, "Removes the stored data from the specified player.");
+            String warning = ConfigHandler.getConfigMessage(Constants.WARN_NO_UNDO, "Attention: This cannot be undone!");
+            String cmd = String.format("/ontime clear <%s>", playerWord);
+            String line = String.format(HELP_ENTRY_FORMAT, cmd, desc);
+            String warnLine = CMD_BAR + ChatColor.DARK_RED + warning;
+            lines.add(line);
+            lines.add(warnLine);
         }
 
-        lines.add(ChatColor.GRAY + "ArdaOnTime Version " + pluginVersion);
+        lines.add(ChatColor.GRAY + "OnTime Version " + pluginVersion);
         return lines;
     }
 

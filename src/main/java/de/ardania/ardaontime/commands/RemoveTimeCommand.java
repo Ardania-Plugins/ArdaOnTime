@@ -2,16 +2,15 @@ package de.ardania.ardaontime.commands;
 
 import de.ardania.ardaontime.OnlineTimeTracker;
 import de.ardania.ardaontime.domain.Constants;
-import de.ardania.ardaontime.handlers.DatabaseHandler;
 import de.ardania.ardaontime.handlers.MessageHandler;
 import de.ardania.ardaontime.handlers.PermissionHandler;
 import de.ardania.ardaontime.handlers.TimeHandler;
-import de.ardania.ardaontime.handlers.TimeHandler.TimeParseResult;
-import de.ardania.ardaontime.utils.PlayerNameUtils;
+import de.ardania.ardaontime.utils.TimeArgumentParser;
+import de.ardania.ardaontime.utils.TimeArgumentParser.TimeParseResult;
+import de.ardania.ardaontime.utils.TimeUtils;
 import org.apache.commons.lang3.NotImplementedException;
 import org.bukkit.command.CommandSender;
 
-import javax.annotation.Nullable;
 import java.util.Arrays;
 import java.util.Objects;
 
@@ -22,20 +21,17 @@ import java.util.Objects;
 public class RemoveTimeCommand {
 
     private final OnlineTimeTracker plugin;
-    private final DatabaseHandler databaseHandler;
     private final TimeHandler timeHandler;
 
     /**
      * Creates a new {@link RemoveTimeCommand}.
      *
-     * @param plugin          owning plugin instance (must not be {@code null})
-     * @param databaseHandler persistence handler (must not be {@code null})
-     * @param timeHandler     session time handler (must not be {@code null})
+     * @param plugin owning plugin instance (must not be {@code null})
+     * @param timeHandler session time handler (must not be {@code null})
      * @throws NullPointerException if any dependency is {@code null}
      */
-    public RemoveTimeCommand(OnlineTimeTracker plugin, DatabaseHandler databaseHandler, TimeHandler timeHandler) {
+    public RemoveTimeCommand(OnlineTimeTracker plugin, TimeHandler timeHandler) {
         this.plugin = Objects.requireNonNull(plugin, "plugin must not be null");
-        this.databaseHandler = Objects.requireNonNull(databaseHandler, "databaseHandler must not be null");
         this.timeHandler = Objects.requireNonNull(timeHandler, "timeHandler must not be null");
     }
 
@@ -44,9 +40,9 @@ public class RemoveTimeCommand {
      * persistence updates.
      *
      * @param sender command sender, or {@code null} (no-op)
-     * @param args   command arguments ({@code args[1]} player name, {@code args[2..]} duration tokens)
+     * @param args  arguments ({@code args[1]} player name, {@code args[2..]} duration tokens)
      */
-    public void execute(@Nullable CommandSender sender, @Nullable String[] args) {
+    public void execute(CommandSender sender, String[] args) {
         if (sender == null) {
             return;
         }
@@ -59,20 +55,25 @@ public class RemoveTimeCommand {
             MessageHandler.sendError(sender, Constants.ERR_MISSING_ARGS);
             return;
         }
-        String targetName = PlayerNameUtils.sanitizePlayerName(args[1]);
-        if (targetName == null) {
-            MessageHandler.sendError(sender, Constants.ERR_PLAYER_NOT_FOUND);
-            return;
-        }
+
+        String targetName = args[1];
 
         String[] timeArgs = Arrays.copyOfRange(args, 2, args.length);
-        TimeParseResult parsed = TimeHandler.parseTime(timeArgs);
-        if (!parsed.isValid()) {
+        TimeParseResult parsed = TimeArgumentParser.parse(timeArgs);
+        if (parsed.hasError()) {
             MessageHandler.sendError(sender, parsed.errorConfigKey());
             return;
         }
+        if (parsed.seconds() <= 0) {
+            MessageHandler.sendError(sender, Constants.ERR_NOT_AN_INTEGER); //TODO: Add constant for negative amount error message
+            return;
+        }
+        if (parsed.seconds() > TimeUtils.SECONDS_PER_YEAR) {
+            MessageHandler.sendError(sender, Constants.ERR_AMOUNT_HIGHER_THAN_MAX_ADD);
+            return;
+        }
 
-        // TODO: Flush pending time, verify balance, subtract parsed.seconds() via DatabaseHandler, and send feedback
+        // TODO: Use TimeHandler to remove time and send feedback
         throw new NotImplementedException("Not yet implemented");
     }
 }

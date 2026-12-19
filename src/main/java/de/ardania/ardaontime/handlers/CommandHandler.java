@@ -10,14 +10,13 @@ import de.ardania.ardaontime.commands.ReloadCommand;
 import de.ardania.ardaontime.commands.RemoveTimeCommand;
 import de.ardania.ardaontime.commands.TopCommand;
 import de.ardania.ardaontime.domain.Constants;
-import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
-import org.bukkit.entity.Player;
+import org.bukkit.util.StringUtil;
+import org.jetbrains.annotations.NotNull;
 
-import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -31,8 +30,6 @@ import java.util.logging.Level;
  */
 public class CommandHandler implements CommandExecutor, TabCompleter {
 
-    private static final List<String> TIME_HINTS = List.of("1d", "1h", "30m", "60s");
-
     private final CheckSelfCommand checkSelfCommand;
     private final CheckOtherCommand checkOtherCommand;
     private final TopCommand topCommand;
@@ -45,9 +42,9 @@ public class CommandHandler implements CommandExecutor, TabCompleter {
     /**
      * Creates a {@link CommandHandler} wired to all subcommand handlers.
      *
-     * @param plugin          owning plugin instance (must not be {@code null})
+     * @param plugin owning plugin instance (must not be {@code null})
      * @param databaseHandler persistence handler (must not be {@code null})
-     * @param timeHandler     session time handler (must not be {@code null})
+     * @param timeHandler session time handler (must not be {@code null})
      * @throws NullPointerException if any required dependency is {@code null}
      */
     public CommandHandler(OnlineTimeTracker plugin, DatabaseHandler databaseHandler, TimeHandler timeHandler) {
@@ -55,12 +52,12 @@ public class CommandHandler implements CommandExecutor, TabCompleter {
         Objects.requireNonNull(databaseHandler, "databaseHandler must not be null");
         Objects.requireNonNull(timeHandler, "timeHandler must not be null");
 
-        this.checkSelfCommand = new CheckSelfCommand(plugin, databaseHandler, timeHandler);
-        this.checkOtherCommand = new CheckOtherCommand(plugin, databaseHandler, timeHandler);
-        this.topCommand = new TopCommand(plugin, databaseHandler, timeHandler);
-        this.addTimeCommand = new AddTimeCommand(plugin, databaseHandler, timeHandler);
-        this.removeTimeCommand = new RemoveTimeCommand(plugin, databaseHandler, timeHandler);
-        this.clearCommand = new ClearCommand(plugin, databaseHandler, timeHandler);
+        this.checkSelfCommand = new CheckSelfCommand(plugin, timeHandler);
+        this.checkOtherCommand = new CheckOtherCommand(plugin, timeHandler);
+        this.topCommand = new TopCommand(plugin, timeHandler);
+        this.addTimeCommand = new AddTimeCommand(plugin, timeHandler);
+        this.removeTimeCommand = new RemoveTimeCommand(plugin, timeHandler);
+        this.clearCommand = new ClearCommand(plugin, timeHandler);
         this.reloadCommand = new ReloadCommand(plugin);
         this.helpCommand = new HelpCommand(plugin);
     }
@@ -69,163 +66,100 @@ public class CommandHandler implements CommandExecutor, TabCompleter {
      * Suggests permitted subcommands, matching online players, or duration hints based on argument position.
      *
      * @param sender command sender, or {@code null}
-     * @param cmd    executed Bukkit command
-     * @param label  command alias used
-     * @param args   current command arguments
+     * @param cmd executed Bukkit command
+     * @param label command alias used
+     * @param args current command arguments
      * @return sorted list of tab-completion candidates (never {@code null})
      */
     @Override
     public List<String> onTabComplete(
-            @Nullable CommandSender sender,
-            @Nullable Command cmd,
-            @Nullable String label,
-            @Nullable String[] args
+            @NotNull CommandSender sender,
+            @NotNull Command cmd,
+            @NotNull String label,
+            @NotNull String[] args
     ) {
-        List<String> completions = new ArrayList<>();
-        if (sender == null || args == null || args.length == 0) {
-            return completions;
+        if (args.length == 0 || args.length > 2) {
+            return Collections.emptyList();
         }
 
         if (args.length == 1) {
-            completeSubCommands(sender, lowerOrEmpty(args[0]), completions);
-        } else if (args.length == 2) {
-            completePlayerNames(sender, lowerOrEmpty(args[0]), lowerOrEmpty(args[1]), completions);
-        } else if (args.length <= 6) {
-            completeTimeHints(sender, lowerOrEmpty(args[0]), lowerOrEmpty(args[args.length - 1]), completions);
+            List<String> candidates = getSubCommands(sender);
+            List<String> completions = StringUtil.copyPartialMatches(args[0], candidates, new ArrayList<>());
+            Collections.sort(completions);
+            return completions;
         }
 
-        Collections.sort(completions);
-        return completions;
+        // args.length == 2: return null to trigger Bukkit's built-in player name completions
+        return canTabCompletePlayer(sender, args[0]) ? null : Collections.emptyList();
     }
 
     /**
      * Populates first-argument subcommand completions permitted for {@code sender}.
      *
-     * @param sender      command sender
-     * @param prefix      lowercase typed prefix
-     * @param completions destination completion list
+     * @param sender command sender
+     * @return completions commands completion list
      */
-    private static void completeSubCommands(CommandSender sender, String prefix, List<String> completions) {
-        addIfPermittedAndMatches(completions, "check", prefix, PermissionHandler.canCheckOthers(sender));
-        addIfPermittedAndMatches(completions, "top", prefix, PermissionHandler.canTop(sender));
-        addIfPermittedAndMatches(completions, "add", prefix, PermissionHandler.canAdd(sender));
-        addIfPermittedAndMatches(completions, "remove", prefix, PermissionHandler.canRemove(sender));
-        addIfPermittedAndMatches(completions, "clear", prefix, PermissionHandler.canClear(sender));
-        addIfPermittedAndMatches(completions, "reload", prefix, PermissionHandler.canReload(sender));
-        addIfPermittedAndMatches(completions, "help", prefix, PermissionHandler.canHelp(sender));
-        addIfPermittedAndMatches(completions, "info", prefix, PermissionHandler.canHelp(sender));
+    private static List<String> getSubCommands(CommandSender sender) {
+        List<String> completions = new ArrayList<>();
+        if (PermissionHandler.canCheckOthers(sender)) {
+            completions.add("check");
+        }
+        if (PermissionHandler.canTop(sender)) {
+            completions.add("top");
+        }
+        if (PermissionHandler.canAdd(sender)) {
+            completions.add("add");
+        }
+        if (PermissionHandler.canRemove(sender)) {
+            completions.add("remove");
+        }
+        if (PermissionHandler.canClear(sender)) {
+            completions.add("clear");
+        }
+        if (PermissionHandler.canReload(sender)) {
+            completions.add("reload");
+        }
+        if (PermissionHandler.canHelp(sender)) {
+            completions.add("help");
+            completions.add("info");
+        }
+        return completions;
     }
 
-    /**
-     * Populates matching online player names when the subcommand expects a target player.
-     *
-     * @param sender      command sender
-     * @param subCommand  lowercase subcommand name
-     * @param prefix      lowercase player name prefix
-     * @param completions destination completion list
-     */
-    private static void completePlayerNames(
-            CommandSender sender,
-            String subCommand,
-            String prefix,
-            List<String> completions
-    ) {
-        boolean allowed = switch (subCommand) {
+    private static boolean canTabCompletePlayer(CommandSender sender, String subCommand) {
+        return switch (subCommand.toLowerCase(Locale.ROOT)) {
             case "check" -> PermissionHandler.canCheckOthers(sender);
             case "add" -> PermissionHandler.canAdd(sender);
             case "remove" -> PermissionHandler.canRemove(sender);
             case "clear" -> PermissionHandler.canClear(sender);
             default -> false;
         };
-        if (!allowed) {
-            return;
-        }
-        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
-            String playerName = onlinePlayer.getName();
-            if (playerName.toLowerCase(Locale.ROOT).startsWith(prefix)) {
-                completions.add(playerName);
-            }
-        }
     }
 
     /**
-     * Populates example duration unit tokens ({@code d/h/m/s}) for {@code add} and {@code remove}.
-     *
-     * @param sender      command sender
-     * @param subCommand  lowercase subcommand name
-     * @param prefix      lowercase duration token prefix
-     * @param completions destination completion list
-     */
-    private static void completeTimeHints(
-            CommandSender sender,
-            String subCommand,
-            String prefix,
-            List<String> completions
-    ) {
-        boolean allowed = ("add".equals(subCommand) && PermissionHandler.canAdd(sender))
-                || ("remove".equals(subCommand) && PermissionHandler.canRemove(sender));
-        if (!allowed) {
-            return;
-        }
-        for (String hint : TIME_HINTS) {
-            if (hint.startsWith(prefix)) {
-                completions.add(hint);
-            }
-        }
-    }
-
-    /**
-     * Appends {@code candidate} to {@code completions} when permitted and matching {@code prefix}.
-     *
-     * @param completions target completion list
-     * @param candidate   candidate subcommand name
-     * @param prefix      lowercase user-typed prefix
-     * @param permitted   whether the sender holds permission for this subcommand
-     */
-    private static void addIfPermittedAndMatches(
-            List<String> completions,
-            String candidate,
-            String prefix,
-            boolean permitted
-    ) {
-        if (permitted && candidate.startsWith(prefix)) {
-            completions.add(candidate);
-        }
-    }
-
-    /**
-     * Normalizes an optional command argument into lowercase, returning {@code ""} if {@code null}.
-     *
-     * @param value raw argument string or {@code null}
-     * @return lowercase string
-     */
-    private static String lowerOrEmpty(@Nullable String value) {
-        return value == null ? "" : value.toLowerCase(Locale.ROOT);
-    }
-
-    /**
-     * Dispatches {@code /ardaontime} (and aliases) to the corresponding subcommand handler,
+     * Dispatches {@code /ontime} (and aliases) to the corresponding subcommand handler,
      * catching unexpected runtime failures and returning a clean localized execution error.
      *
      * @param sender command sender, or {@code null}
-     * @param cmd    executed Bukkit command
-     * @param label  command alias used
-     * @param args   command arguments
+     * @param cmd executed Bukkit command
+     * @param label command alias used
+     * @param args command arguments
      * @return always {@code true} as errors and usage are handled directly
      */
     @Override
     public boolean onCommand(
-            @Nullable CommandSender sender,
-            @Nullable Command cmd,
-            @Nullable String label,
-            @Nullable String[] args
+            @NotNull CommandSender sender,
+            @NotNull Command cmd,
+            @NotNull String label,
+            @NotNull String[] args
     ) {
-        if (sender == null) {
-            return true;
-        }
         try {
-            if (args == null || args.length == 0 || args[0] == null || args[0].isBlank()) {
+            if (args == null || args.length == 0) {
                 checkSelfCommand.execute(sender);
+                return true;
+            }
+            if (args[0] == null || args[0].isBlank()) {
+                MessageHandler.sendError(sender, Constants.ERR_INVALID_COMMAND);
                 return true;
             }
 
@@ -239,7 +173,7 @@ public class CommandHandler implements CommandExecutor, TabCompleter {
                 case "help", "info" -> helpCommand.execute(sender);
                 default -> MessageHandler.sendError(sender, Constants.ERR_INVALID_COMMAND);
             }
-        } catch (RuntimeException ex) {
+        } catch (Exception ex) {
             MessageHandler.getLogger().log(Level.WARNING, "Unhandled error while executing /ontime command", ex);
             MessageHandler.sendError(sender, Constants.ERR_EXECUTE);
         }

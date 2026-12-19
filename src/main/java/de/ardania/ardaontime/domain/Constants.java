@@ -93,7 +93,7 @@ public final class Constants {
     /** Config key sent when removing more playtime than a player has accrued. */
     public static final String ERR_AMOUNT_HIGHER_THAN_PLAYTIME = "AmountHigherThanPlaytimeError";
     /** Config key sent when adding more playtime than allowed by {@code maxAddYears}. */
-    public static final String ERR_AMOUNT_HIGHER_THAN_MAX_ADD = "AmountHigherThanMaxAddError";
+    public static final String ERR_AMOUNT_HIGHER_THAN_MAX_ADD = "AmountHigherThanMaxAddError"; // TODO: rename config value to AmountHigherThanMaxError
     /** Config key sent when the database cannot be reached. */
     public static final String ERR_NO_CONNECTION_TO_SQL = "NoConnectionToSQLError";
     /** Config key sent when the sender lacks the required permission. */

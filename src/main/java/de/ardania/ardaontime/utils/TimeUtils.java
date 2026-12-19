@@ -1,7 +1,5 @@
 package de.ardania.ardaontime.utils;
 
-import javax.annotation.Nullable;
-
 /**
  * Pure, exception-free time unit conversion and saturating arithmetic helpers.
  * <p>
@@ -16,10 +14,8 @@ public final class TimeUtils {
     public static final long SECONDS_PER_HOUR = 3600L;
     /** Number of seconds in one day (24 hours). */
     public static final long SECONDS_PER_DAY = 86400L;
-    /** Number of days in a standard 365-day year used for bounds checks. */
-    public static final long DAYS_PER_YEAR = 365L;
-    /** Number of seconds in a standard 365-day year. */
-    public static final long SECONDS_PER_YEAR = DAYS_PER_YEAR * SECONDS_PER_DAY;
+    /** Number of seconds in a 365-day year. */
+    public static final long SECONDS_PER_YEAR = 31_536_000L;
 
     /** Prevents instantiation of this static utility class. */
     private TimeUtils() {
@@ -32,9 +28,6 @@ public final class TimeUtils {
      * @return whole days ({@code >= 0})
      */
     public static long secondsToDays(long seconds) {
-        if (seconds <= 0L) {
-            return 0L;
-        }
         return seconds / SECONDS_PER_DAY;
     }
 
@@ -46,9 +39,6 @@ public final class TimeUtils {
      * @return remaining hours within the day ({@code 0..23})
      */
     public static long secondsToHours(long seconds) {
-        if (seconds <= 0L) {
-            return 0L;
-        }
         return (seconds % SECONDS_PER_DAY) / SECONDS_PER_HOUR;
     }
 
@@ -60,33 +50,7 @@ public final class TimeUtils {
      * @return remaining minutes within the hour ({@code 0..59})
      */
     public static long secondsToMinutes(long seconds) {
-        if (seconds <= 0L) {
-            return 0L;
-        }
         return (seconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE;
-    }
-
-    /**
-     * Sums two durations without overflowing {@link Long#MAX_VALUE}, clamping negative operands to {@code 0L}.
-     *
-     * @param a first operand
-     * @param b second operand
-     * @return clamped sum in {@code [0, Long.MAX_VALUE]}
-     */
-    public static long addSaturating(long a, long b) {
-        long safeA = Math.max(0L, a);
-        long safeB = Math.max(0L, b);
-        return (Long.MAX_VALUE - safeA < safeB) ? Long.MAX_VALUE : (safeA + safeB);
-    }
-
-    /**
-     * Converts whole years (365 days each) into seconds, or {@code null} if negative or overflowing {@code long}.
-     *
-     * @param years number of years
-     * @return equivalent duration in seconds, or {@code null} if invalid or out of {@code long} range
-     */
-    public static @Nullable Long yearsToSeconds(long years) {
-        return multiplySafely(years, SECONDS_PER_YEAR);
     }
 
     /**
@@ -95,8 +59,8 @@ public final class TimeUtils {
      * @param days number of days
      * @return equivalent duration in seconds, or {@code null} if invalid or out of {@code long} range
      */
-    public static @Nullable Long daysToSeconds(long days) {
-        return multiplySafely(days, SECONDS_PER_DAY);
+    public static long daysToSeconds(long days) {
+        return Math.multiplyExact(days, SECONDS_PER_DAY);
     }
 
     /**
@@ -105,8 +69,8 @@ public final class TimeUtils {
      * @param hours number of hours
      * @return equivalent duration in seconds, or {@code null} if invalid or out of {@code long} range
      */
-    public static @Nullable Long hoursToSeconds(long hours) {
-        return multiplySafely(hours, SECONDS_PER_HOUR);
+    public static long hoursToSeconds(long hours) {
+        return Math.multiplyExact(hours, SECONDS_PER_HOUR);
     }
 
     /**
@@ -115,21 +79,8 @@ public final class TimeUtils {
      * @param minutes number of minutes
      * @return equivalent duration in seconds, or {@code null} if invalid or out of {@code long} range
      */
-    public static @Nullable Long minutesToSeconds(long minutes) {
-        return multiplySafely(minutes, SECONDS_PER_MINUTE);
+    public static long minutesToSeconds(long minutes) {
+        return Math.multiplyExact(minutes, SECONDS_PER_MINUTE);
     }
 
-    /**
-     * Multiplies {@code value} by {@code factor} safely without throwing arithmetic exceptions.
-     *
-     * @param value  unit count
-     * @param factor seconds per unit (positive)
-     * @return product, or {@code null} if {@code value < 0} or multiplication overflows {@code long}
-     */
-    private static @Nullable Long multiplySafely(long value, long factor) {
-        if (value < 0L || value > Long.MAX_VALUE / factor) {
-            return null;
-        }
-        return value * factor;
-    }
 }

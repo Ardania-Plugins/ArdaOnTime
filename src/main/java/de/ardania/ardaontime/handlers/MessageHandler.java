@@ -7,7 +7,6 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import javax.annotation.Nullable;
 import java.util.IllegalFormatException;
 import java.util.List;
 import java.util.logging.Level;
@@ -33,17 +32,17 @@ public final class MessageHandler {
      */
     public static String getPrefix() {
         String prefix = ConfigHandler.getConfigMessage(Constants.PLUGIN_PREFIX, "OnTime");
-        return ChatColor.WHITE + "[" + ChatColor.RED + prefix + ChatColor.WHITE + "]";
+        return String.format("%1$s[%2$s%3$s%1$s]:",ChatColor.WHITE, ChatColor.RED, prefix);
     }
 
     /**
      * Sends a single preformatted chat message when both {@code sender} and {@code message} are non-null,
      * safely skipping {@link Player} recipients who have already disconnected.
      *
-     * @param sender  target command sender, or {@code null} (no-op)
+     * @param sender target command sender, or {@code null} (no-op)
      * @param message message line to send, or {@code null} (no-op)
      */
-    public static void sendMessage(@Nullable CommandSender sender, @Nullable String message) {
+    public static void sendMessage(CommandSender sender, String message) {
         if (sender == null || message == null) {
             return;
         }
@@ -56,10 +55,10 @@ public final class MessageHandler {
     /**
      * Sends each non-null line in {@code messages} sequentially to {@code sender}.
      *
-     * @param sender   target command sender, or {@code null} (no-op)
+     * @param sender target command sender, or {@code null} (no-op)
      * @param messages ordered list of lines to send, or {@code null} (no-op)
      */
-    public static void sendMessages(@Nullable CommandSender sender, @Nullable List<String> messages) {
+    public static void sendMessages(CommandSender sender, List<String> messages) {
         if (sender == null || messages == null) {
             return;
         }
@@ -71,10 +70,10 @@ public final class MessageHandler {
     /**
      * Sends a message prefixed with {@link #getPrefix()} when both {@code sender} and {@code message} are non-null.
      *
-     * @param sender  target command sender, or {@code null} (no-op)
+     * @param sender target command sender, or {@code null} (no-op)
      * @param message informational text, or {@code null} (no-op)
      */
-    public static void sendInfo(@Nullable CommandSender sender, @Nullable String message) {
+    public static void sendInfo(CommandSender sender, String message) {
         if (sender == null || message == null) {
             return;
         }
@@ -85,15 +84,11 @@ public final class MessageHandler {
      * Looks up a configured message template by {@code configKey}, formats it safely with {@code args},
      * and dispatches it to {@code sender} with {@link #getPrefix()}.
      *
-     * @param sender    target command sender, or {@code null} (no-op)
+     * @param sender target command sender, or {@code null} (no-op)
      * @param configKey non-blank configuration key for the message pattern, or {@code null} (no-op)
-     * @param args      optional format arguments (may be {@code null} or empty)
+     * @param args optional format arguments (may be {@code null} or empty)
      */
-    public static void sendFormattedInfo(
-            @Nullable CommandSender sender,
-            @Nullable String configKey,
-            @Nullable Object... args
-    ) {
+    public static void sendFormattedInfo(CommandSender sender, String configKey, Object... args) {
         if (sender == null || configKey == null || configKey.isBlank()) {
             return;
         }
@@ -104,10 +99,10 @@ public final class MessageHandler {
     /**
      * Looks up an error message by {@code configKey} and sends it in red with {@link #getPrefix()}.
      *
-     * @param sender    target command sender, or {@code null} (no-op)
+     * @param sender target command sender, or {@code null} (no-op)
      * @param configKey non-blank configuration key for the error text, or {@code null} (no-op)
      */
-    public static void sendError(@Nullable CommandSender sender, @Nullable String configKey) {
+    public static void sendError(CommandSender sender, String configKey) {
         if (sender == null || configKey == null || configKey.isBlank()) {
             return;
         }
@@ -119,9 +114,9 @@ public final class MessageHandler {
      * Logs a formatted debug entry to the plugin logger when {@code debug: true} is active.
      *
      * @param configKey non-blank configuration key for the log format string, or {@code null} (no-op)
-     * @param args      optional format arguments (may be {@code null} or empty)
+     * @param args optional format arguments (may be {@code null} or empty)
      */
-    public static void logDebug(@Nullable String configKey, @Nullable Object... args) {
+    public static void logDebug(String configKey, Object... args) {
         if (configKey == null || configKey.isBlank() || !ConfigHandler.isDebugEnabled()) {
             return;
         }
@@ -134,10 +129,10 @@ public final class MessageHandler {
      * in user-edited configs by logging a warning and returning {@code pattern} unchanged.
      *
      * @param pattern format template string
-     * @param args    optional format arguments
+     * @param args optional format arguments
      * @return formatted string, or {@code pattern} if {@code args} are absent or formatting fails
      */
-    private static String formatSafely(String pattern, @Nullable Object... args) {
+    private static String formatSafely(String pattern, Object... args) {
         if (args == null || args.length == 0) {
             return pattern;
         }

@@ -8,8 +8,7 @@ import java.util.UUID;
 /**
  * Immutable value object representing a player's persisted playtime record and optional first join date.
  * <p>
- * Enforces non-null identity, non-blank player name, and non-negative playtime on construction while
- * keeping {@link #getJoinDate()} nullable when no first-join timestamp is recorded.
+ * Enforces non-null identity on construction
  */
 public class TimeRecord {
 
@@ -21,21 +20,14 @@ public class TimeRecord {
     /**
      * Creates a validated {@link TimeRecord}.
      *
-     * @param playerId   player UUID (must not be {@code null})
+     * @param playerId player UUID (must not be {@code null})
      * @param playerName last recorded player name (must not be {@code null} or blank)
-     * @param playTime   accumulated playtime in seconds (must be {@code >= 0})
-     * @param joinDate   first join timestamp, or {@code null} if unknown
-     * @throws NullPointerException     if {@code playerId} is {@code null}
-     * @throws IllegalArgumentException if {@code playerName} is {@code null}/blank or {@code playTime} is negative
+     * @param playTime accumulated playtime in seconds (must be {@code >= 0})
+     * @param joinDate first join timestamp, or {@code null} if unknown
+     * @throws NullPointerException if {@code playerId} is {@code null}
      */
     public TimeRecord(UUID playerId, String playerName, long playTime, @Nullable Date joinDate) {
         this.playerId = Objects.requireNonNull(playerId, "playerId must not be null");
-        if (playerName == null || playerName.isBlank()) {
-            throw new IllegalArgumentException("playerName must not be null or blank");
-        }
-        if (playTime < 0L) {
-            throw new IllegalArgumentException("playTime must not be negative: " + playTime);
-        }
         this.playerName = playerName;
         this.playTime = playTime;
         this.joinDate = joinDate;

@@ -6,8 +6,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
-import javax.annotation.Nullable;
-
 /**
  * Listens for Bukkit {@link PlayerJoinEvent} and {@link PlayerQuitEvent} notifications
  * to start and finalize per-player playtime session tracking.
@@ -27,7 +25,7 @@ public class PlayerConnectionListener implements Listener {
      * @throws NotImplementedException until session tracking is implemented in a later commit
      */
     @EventHandler
-    public void onPlayerJoin(@Nullable PlayerJoinEvent event) {
+    public void onPlayerJoin(PlayerJoinEvent event) {
         //TODO: Add Timestamp to cache
         //TODO: Save initial record if not exists
         throw new NotImplementedException("Not yet implemented");
@@ -40,7 +38,7 @@ public class PlayerConnectionListener implements Listener {
      * @throws NotImplementedException until session tracking is implemented in a later commit
      */
     @EventHandler
-    public void onPlayerQuit(@Nullable PlayerQuitEvent event) {
+    public void onPlayerQuit(PlayerQuitEvent event) {
         //TODO: Save time delta to record if timestamp not null
         //TODO: Remove player from cache
         throw new NotImplementedException("Not yet implemented");

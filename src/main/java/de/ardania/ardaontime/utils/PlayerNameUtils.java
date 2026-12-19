@@ -1,6 +1,5 @@
 package de.ardania.ardaontime.utils;
 
-import javax.annotation.Nullable;
 import java.util.regex.Pattern;
 
 /**
@@ -24,7 +23,7 @@ public final class PlayerNameUtils {
      * @param rawName raw player name argument from command input, or {@code null}
      * @return trimmed valid player name, or {@code null} if {@code rawName} is {@code null}, blank, or malformed
      */
-    public static @Nullable String sanitizePlayerName(@Nullable String rawName) {
+    public static String sanitizePlayerName(String rawName) {
         if (rawName == null) {
             return null;
         }

@@ -2,8 +2,6 @@ package de.ardania.ardaontime.handlers;
 
 import org.bukkit.command.CommandSender;
 
-import javax.annotation.Nullable;
-
 /**
  * Defines permission nodes and null-safe authorization checks for ArdaOnTime commands.
  */
@@ -27,10 +25,6 @@ public final class PermissionHandler {
     public static final String PERM_RELOAD = "ardaontime.reload";
     /** Permission to display the help overview via {@code /ontime help}. */
     public static final String PERM_HELP = "ardaontime.help";
-    /** Permission to display one's own first join date. */
-    public static final String PERM_SEE_DATE = "ardaontime.seedate";
-    /** Permission to display another player's first join date. */
-    public static final String PERM_SEE_OTHERS_DATE = "ardaontime.seeothersdate";
 
     /** Prevents instantiation of this static permission utility. */
     private PermissionHandler() {
@@ -39,11 +33,11 @@ public final class PermissionHandler {
     /**
      * Checks whether the given sender holds the specified permission node or wildcard/OP access.
      *
-     * @param sender     command sender to inspect, or {@code null}
+     * @param sender command sender to inspect, or {@code null}
      * @param permission target permission node, or {@code null}/blank
      * @return {@code true} if both inputs are valid and the sender is authorized
      */
-    public static boolean hasPermission(@Nullable CommandSender sender, @Nullable String permission) {
+    public static boolean hasPermission(CommandSender sender, String permission) {
         if (sender == null || permission == null || permission.isBlank()) {
             return false;
         }
@@ -56,7 +50,7 @@ public final class PermissionHandler {
      * @param sender command sender, or {@code null}
      * @return {@code true} if permitted
      */
-    public static boolean canCheck(@Nullable CommandSender sender) {
+    public static boolean canCheck(CommandSender sender) {
         return hasPermission(sender, PERM_CHECK);
     }
 
@@ -66,7 +60,7 @@ public final class PermissionHandler {
      * @param sender command sender, or {@code null}
      * @return {@code true} if permitted
      */
-    public static boolean canCheckOthers(@Nullable CommandSender sender) {
+    public static boolean canCheckOthers(CommandSender sender) {
         return hasPermission(sender, PERM_CHECK_OTHERS);
     }
 
@@ -76,7 +70,7 @@ public final class PermissionHandler {
      * @param sender command sender, or {@code null}
      * @return {@code true} if permitted
      */
-    public static boolean canTop(@Nullable CommandSender sender) {
+    public static boolean canTop(CommandSender sender) {
         return hasPermission(sender, PERM_TOP);
     }
 
@@ -86,7 +80,7 @@ public final class PermissionHandler {
      * @param sender command sender, or {@code null}
      * @return {@code true} if permitted
      */
-    public static boolean canAdd(@Nullable CommandSender sender) {
+    public static boolean canAdd(CommandSender sender) {
         return hasPermission(sender, PERM_ADD);
     }
 
@@ -96,7 +90,7 @@ public final class PermissionHandler {
      * @param sender command sender, or {@code null}
      * @return {@code true} if permitted
      */
-    public static boolean canRemove(@Nullable CommandSender sender) {
+    public static boolean canRemove(CommandSender sender) {
         return hasPermission(sender, PERM_REMOVE);
     }
 
@@ -106,7 +100,7 @@ public final class PermissionHandler {
      * @param sender command sender, or {@code null}
      * @return {@code true} if permitted
      */
-    public static boolean canClear(@Nullable CommandSender sender) {
+    public static boolean canClear(CommandSender sender) {
         return hasPermission(sender, PERM_CLEAR);
     }
 
@@ -116,7 +110,7 @@ public final class PermissionHandler {
      * @param sender command sender, or {@code null}
      * @return {@code true} if permitted
      */
-    public static boolean canReload(@Nullable CommandSender sender) {
+    public static boolean canReload(CommandSender sender) {
         return hasPermission(sender, PERM_RELOAD);
     }
 
@@ -126,27 +120,8 @@ public final class PermissionHandler {
      * @param sender command sender, or {@code null}
      * @return {@code true} if permitted
      */
-    public static boolean canHelp(@Nullable CommandSender sender) {
+    public static boolean canHelp(CommandSender sender) {
         return hasPermission(sender, PERM_HELP);
     }
 
-    /**
-     * Checks whether {@code sender} may see their own first join date.
-     *
-     * @param sender command sender, or {@code null}
-     * @return {@code true} if permitted
-     */
-    public static boolean canSeeDate(@Nullable CommandSender sender) {
-        return hasPermission(sender, PERM_SEE_DATE);
-    }
-
-    /**
-     * Checks whether {@code sender} may see other players' first join dates.
-     *
-     * @param sender command sender, or {@code null}
-     * @return {@code true} if permitted
-     */
-    public static boolean canSeeOthersDate(@Nullable CommandSender sender) {
-        return hasPermission(sender, PERM_SEE_OTHERS_DATE);
-    }
 }

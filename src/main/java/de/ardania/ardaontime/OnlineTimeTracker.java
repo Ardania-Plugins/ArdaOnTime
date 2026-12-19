@@ -13,7 +13,6 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import javax.annotation.Nullable;
 import java.util.logging.Level;
 
 /**
@@ -25,14 +24,14 @@ import java.util.logging.Level;
 public class OnlineTimeTracker extends JavaPlugin {
 
     /** Shared plugin instance for legacy/static handler access. */
-    public static @Nullable JavaPlugin PLUGIN;
+    public static JavaPlugin PLUGIN;
 
     /** Optional EssentialsX plugin instance, or {@code null} if not installed or disabled. */
-    private @Nullable Essentials essentials;
+    private Essentials essentials;
 
-    private @Nullable DatabaseHandler databaseHandler;
-    private @Nullable TimeHandler timeHandler;
-    private @Nullable CommandHandler commandHandler;
+    private DatabaseHandler databaseHandler;
+    private TimeHandler timeHandler;
+    private CommandHandler commandHandler;
 
     /**
      * Creates the main plugin instance invoked by the Bukkit/Spigot loader.
@@ -49,11 +48,11 @@ public class OnlineTimeTracker extends JavaPlugin {
         saveDefaultConfig();
         ConfigHandler.refreshConfig();
 
+        registerBaseCommand();
+
         databaseHandler = new DatabaseHandler();
         timeHandler = new TimeHandler(databaseHandler);
         commandHandler = new CommandHandler(this, databaseHandler, timeHandler);
-
-        registerBaseCommand();
 
         PluginManager pluginManager = getServer().getPluginManager();
         essentials = resolveEssentialsPlugin(pluginManager);
@@ -81,7 +80,7 @@ public class OnlineTimeTracker extends JavaPlugin {
      * @param pluginManager Bukkit plugin manager
      * @return enabled {@link Essentials} instance, or {@code null} if absent or incompatible
      */
-    private static @Nullable Essentials resolveEssentialsPlugin(@Nullable PluginManager pluginManager) {
+    private static Essentials resolveEssentialsPlugin(PluginManager pluginManager) {
         if (pluginManager == null || !pluginManager.isPluginEnabled("Essentials")) {
             return null;
         }
@@ -97,7 +96,7 @@ public class OnlineTimeTracker extends JavaPlugin {
      *
      * @param pluginManager Bukkit plugin manager
      */
-    private void registerEvents(@Nullable PluginManager pluginManager) {
+    private void registerEvents(PluginManager pluginManager) {
         if (pluginManager == null) {
             return;
         }
@@ -113,7 +112,7 @@ public class OnlineTimeTracker extends JavaPlugin {
      *
      * @param task runnable to execute asynchronously, or {@code null} (no-op)
      */
-    public void runAsync(@Nullable Runnable task) {
+    public void runAsync(Runnable task) {
         if (task == null || !isEnabled()) {
             return;
         }
@@ -125,7 +124,7 @@ public class OnlineTimeTracker extends JavaPlugin {
      *
      * @param task runnable to execute synchronously, or {@code null} (no-op)
      */
-    public void runSync(@Nullable Runnable task) {
+    public void runSync(Runnable task) {
         if (task == null || !isEnabled()) {
             return;
         }
@@ -142,7 +141,7 @@ public class OnlineTimeTracker extends JavaPlugin {
      *
      * @param onComplete optional callback executed on the main thread after reload completes
      */
-    public void reloadPluginAsync(@Nullable Runnable onComplete) {
+    public void reloadPluginAsync(Runnable onComplete) {
         ConfigHandler.reload();
         if (timeHandler != null) {
             timeHandler.startAutoSaveTask(this);
@@ -153,7 +152,7 @@ public class OnlineTimeTracker extends JavaPlugin {
                     databaseHandler.closeConnection();
                     databaseHandler.init();
                 }
-            } catch (RuntimeException ex) {
+            } catch (Exception ex) {
                 MessageHandler.getLogger().log(Level.WARNING, "Failed to reinitialize database during reload", ex);
             } finally {
                 if (onComplete != null) {

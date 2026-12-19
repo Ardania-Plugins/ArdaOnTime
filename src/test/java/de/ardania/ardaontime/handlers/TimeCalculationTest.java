@@ -4,9 +4,10 @@ import de.ardania.ardaontime.commands.AddTimeCommand;
 import de.ardania.ardaontime.commands.ReloadCommand;
 import de.ardania.ardaontime.domain.Constants;
 import de.ardania.ardaontime.domain.TimeRecord;
-import de.ardania.ardaontime.handlers.TimeHandler.TimeParseResult;
 import de.ardania.ardaontime.utils.PlayerNameUtils;
 import de.ardania.ardaontime.utils.TimeUtils;
+import de.ardania.ardaontime.utils.TimeArgumentParser;
+import de.ardania.ardaontime.utils.TimeArgumentParser.TimeParseResult;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,35 +57,24 @@ class TimeCalculationTest {
         assertEquals(5L, TimeUtils.secondsToHours(total));
         assertEquals(37L, TimeUtils.secondsToMinutes(total));
 
-        assertEquals(31_536_000L, TimeUtils.yearsToSeconds(1L));
         assertEquals(172800L, TimeUtils.daysToSeconds(2L));
         assertEquals(18000L, TimeUtils.hoursToSeconds(5L));
         assertEquals(2220L, TimeUtils.minutesToSeconds(37L));
         assertEquals("seconds", TimeHandler.getSecondsUnit(0L));
         assertEquals("second", TimeHandler.getSecondsUnit(1L));
         assertEquals("seconds", TimeHandler.getSecondsUnit(2L));
-        assertEquals("seconds", TimeHandler.getSecondsUnit(null));
         assertEquals("seconds", TimeHandler.getSecondsUnit(-1L));
-        assertEquals(Long.MAX_VALUE, TimeUtils.addSaturating(Long.MAX_VALUE - 5L, 10L));
-        assertEquals(5L, TimeUtils.addSaturating(-3L, 5L));
 
         assertEquals(0L, TimeUtils.secondsToDays(-1L));
         assertEquals(0L, TimeUtils.secondsToHours(-10L));
         assertEquals(0L, TimeUtils.secondsToMinutes(-5L));
-        assertNull(TimeUtils.yearsToSeconds(-1L));
-        assertNull(TimeUtils.yearsToSeconds(Long.MAX_VALUE));
-        assertNull(TimeUtils.daysToSeconds(-1L));
-        assertNull(TimeUtils.hoursToSeconds(-1L));
-        assertNull(TimeUtils.minutesToSeconds(-1L));
-        assertNull(TimeUtils.daysToSeconds(Long.MAX_VALUE));
     }
 
     /** Verifies formatted playtime strings handle valid, zero, negative, and {@code null} durations. */
     @Test
     void formatPlaytimeFormatsDaysHoursMinutesAndHandlesNullOrNegative() {
-        long seconds = 1L * 86400L + 3L * 3600L + 15L * 60L + 59L;
+        long seconds = 86400L + 3L * 3600L + 15L * 60L + 59L;
         assertEquals("1 Days 3 Hours 15 Minutes", TimeHandler.formatPlaytime(seconds));
-        assertEquals("0 Days 0 Hours 0 Minutes", TimeHandler.formatPlaytime(null));
         assertEquals("0 Days 0 Hours 0 Minutes", TimeHandler.formatPlaytime(-1L));
     }
 
@@ -98,23 +88,23 @@ class TimeCalculationTest {
         assertEquals("16.12.2026 09:05", TimeHandler.formatJoinDate(date));
     }
 
-    /** Verifies {@link TimeHandler#parseTime(String[])} sums valid unit tokens and returns structured errors cleanly. */
+    /** Verifies {@link TimeArgumentParser#parse(String[])} sums valid unit tokens and returns structured errors cleanly. */
     @Test
     void parseTimeSupportsUnitTokensAndReportsInvalidInputsCleanly() {
-        TimeParseResult single = TimeHandler.parseTime(new String[]{"3600s"});
-        assertTrue(single.isValid());
+        TimeParseResult single = TimeArgumentParser.parse(new String[]{"3600s"});
+        assertFalse(single.hasError());
         assertEquals(3600L, single.seconds());
         assertNull(single.errorConfigKey());
 
-        TimeParseResult combined = TimeHandler.parseTime(new String[]{"1d", "2h", "30m", "15s"});
-        assertTrue(combined.isValid());
+        TimeParseResult combined = TimeArgumentParser.parse(new String[]{"1d", "2h", "30m", "15s"});
+        assertFalse(single.hasError());
         assertEquals(95415L, combined.seconds());
 
-        assertEquals(3660L, TimeHandler.parseTime(new String[]{"1H", "1M"}).seconds());
-        assertEquals(300L, TimeHandler.parseTime(new String[]{"0d", "5m"}).seconds());
+        assertEquals(3660L, TimeArgumentParser.parse(new String[]{"1H", "1M"}).seconds());
+        assertEquals(300L, TimeArgumentParser.parse(new String[]{"0d", "5m"}).seconds());
 
-        assertEquals(Constants.ERR_MISSING_ARGS, TimeHandler.parseTime(null).errorConfigKey());
-        assertEquals(Constants.ERR_MISSING_ARGS, TimeHandler.parseTime(new String[]{}).errorConfigKey());
+        assertEquals(Constants.ERR_MISSING_ARGS, TimeArgumentParser.parse(null).errorConfigKey());
+        assertEquals(Constants.ERR_MISSING_ARGS, TimeArgumentParser.parse(new String[]{}).errorConfigKey());
 
         String[][] invalidInputs = {
                 {null},
@@ -133,8 +123,8 @@ class TimeCalculationTest {
                 {"999999999999999d"}
         };
         for (String[] invalid : invalidInputs) {
-            TimeParseResult result = TimeHandler.parseTime(invalid);
-            assertFalse(result.isValid());
+            TimeParseResult result = TimeArgumentParser.parse(invalid);
+            assertTrue(combined.hasError());
             assertEquals(Constants.ERR_NOT_AN_INTEGER, result.errorConfigKey());
         }
     }
@@ -164,11 +154,6 @@ class TimeCalculationTest {
         portCfg.set(Constants.TOP_LIST_MAX, 50000);
         assertEquals(1000, ConfigHandler.getTopListMax());
 
-        assertEquals(1, ConfigHandler.getMaxAddYears());
-        portCfg.set(Constants.MAX_ADD_YEARS, 0);
-        assertEquals(1, ConfigHandler.getMaxAddYears());
-        portCfg.set(Constants.MAX_ADD_YEARS, 500);
-        assertEquals(100, ConfigHandler.getMaxAddYears());
     }
 
     /** Verifies implemented {@link AddTimeCommand} maxAddYears guard and null-dependency constructor guard. */
@@ -182,7 +167,7 @@ class TimeCalculationTest {
         CommandSender opSender = Mockito.mock(CommandSender.class);
         when(opSender.isOp()).thenReturn(true);
 
-        AddTimeCommand addCmd = new AddTimeCommand(pluginMock, dbStub, timeStub);
+        AddTimeCommand addCmd = new AddTimeCommand(pluginMock, timeStub);
         addCmd.execute(opSender, new String[]{"add", "Steve", "366d"});
         verify(opSender).sendMessage(contains(Constants.ERR_AMOUNT_HIGHER_THAN_MAX_ADD));
     }

@@ -6,7 +6,6 @@ import org.apache.commons.lang3.NotImplementedException;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 
-import javax.annotation.Nullable;
 import java.util.Objects;
 
 /**
@@ -33,7 +32,7 @@ public class StatusChangeListener implements Listener {
      * @throws NotImplementedException until session tracking is wired in a later commit
      */
     @EventHandler
-    public void onAfkStatusChangeEvent(@Nullable AfkStatusChangeEvent event) {
+    public void onAfkStatusChangeEvent(AfkStatusChangeEvent event) {
         // TODO: Pause or resume active playtime tracking when EssentialsX AFK state changes
         throw new NotImplementedException("Not yet implemented");
     }

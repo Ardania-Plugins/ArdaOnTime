@@ -1,7 +1,6 @@
 package de.ardania.ardaontime.handlers;
 
 import de.ardania.ardaontime.domain.Constants;
-import de.ardania.ardaontime.utils.TimeArgumentParser;
 import de.ardania.ardaontime.utils.TimeUtils;
 import org.apache.commons.lang3.NotImplementedException;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -15,10 +14,9 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Handles display formatting, command duration delegation, and active session time tracking.
+ * Handles display formatting and active session time tracking.
  * <p>
- * Pure unit conversions live in {@link TimeUtils}; argument tokenization lives in {@link TimeArgumentParser}
- * and is invoked exclusively via {@link #parseTime(String[])}. Session tracking and asynchronous database
+ * Pure unit conversions live in {@link TimeUtils}. Session tracking and asynchronous database
  * flushing are implemented in a later commit (currently throwing {@link NotImplementedException}).
  */
 public class TimeHandler {
@@ -26,23 +24,7 @@ public class TimeHandler {
     private static final DateTimeFormatter JOIN_DATE_FORMATTER =
             DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").withZone(ZoneId.systemDefault());
 
-    /**
-     * Immutable outcome of parsing command-line duration arguments.
-     *
-     * @param seconds        parsed positive seconds when valid, otherwise {@code 0L}
-     * @param errorConfigKey configuration key of the localized error message when invalid, otherwise {@code null}
-     */
-    public record TimeParseResult(long seconds, @Nullable String errorConfigKey) {
 
-        /**
-         * Returns whether parsing succeeded with a strictly positive duration and no error key.
-         *
-         * @return {@code true} if parsing succeeded
-         */
-        public boolean isValid() {
-            return errorConfigKey == null && seconds > 0L;
-        }
-    }
 
     /**
      * Creates a new {@link TimeHandler} scaffolding instance.
@@ -63,16 +45,16 @@ public class TimeHandler {
      * @param totalSeconds total playtime in seconds, or {@code null}
      * @return human-readable duration string
      */
-    public static String formatPlaytime(@Nullable Long totalSeconds) {
-        long safeSeconds = (totalSeconds == null || totalSeconds < 0L) ? 0L : totalSeconds;
-        long days = TimeUtils.secondsToDays(safeSeconds);
-        long hours = TimeUtils.secondsToHours(safeSeconds);
-        long minutes = TimeUtils.secondsToMinutes(safeSeconds);
+    public static String formatPlaytime(long totalSeconds) { // TODO: Checks before calling this method (OUTSIDE this method) that the value is > 0L
+        long days = TimeUtils.secondsToDays(totalSeconds);
+        long hours = TimeUtils.secondsToHours(totalSeconds);
+        long minutes = TimeUtils.secondsToMinutes(totalSeconds);
 
         String daysLabel = ConfigHandler.getConfigMessage(Constants.DAYS, "Days");
         String hoursLabel = ConfigHandler.getConfigMessage(Constants.HOURS, "Hours");
         String minutesLabel = ConfigHandler.getConfigMessage(Constants.MINUTES, "Minutes");
 
+        // TODO: String format, and only show days if days > 0 etc.
         return days + " " + daysLabel + " " + hours + " " + hoursLabel + " " + minutes + " " + minutesLabel;
     }
 
@@ -97,34 +79,21 @@ public class TimeHandler {
      * @param seconds number of seconds, or {@code null}
      * @return localized unit label ({@code Second} for 1, {@code Seconds} otherwise)
      */
-    public static String getSecondsUnit(@Nullable Long seconds) {
-        long safeSeconds = (seconds == null || seconds < 0L) ? 0L : seconds;
-        return safeSeconds == 1L
+    public static String getSecondsUnit(long seconds) {
+        return Math.abs(seconds) == 1L
                 ? ConfigHandler.getConfigMessage(Constants.SECOND, "second")
                 : ConfigHandler.getConfigMessage(Constants.SECONDS, "seconds");
     }
 
     /**
-     * Parses command-line duration arguments by delegating exclusively to {@link TimeArgumentParser#parse(String[])}.
-     *
-     * @param timeArgs slice containing only duration tokens, or {@code null}/empty
-     * @return {@link TimeParseResult} containing strictly positive seconds or localized error config key
-     */
-    public static TimeParseResult parseTime(@Nullable String[] timeArgs) {
-        return TimeArgumentParser.parse(timeArgs);
-    }
-
-    /**
      * Adds playtime to an existing player record or creates a new seeded record if none exists.
      *
-     * @param playerId      target player UUID
-     * @param playerName    canonical player name
-     * @param firstJoinDate first join timestamp, or {@code null}
-     * @param seconds       positive seconds to add
+     * @param playerName canonical player name
+     * @param seconds positive seconds to add
      * @return {@code true} if the player's playtime was updated
      * @throws NotImplementedException until playtime persistence is wired
      */
-    public boolean addTime(UUID playerId, String playerName, @Nullable Date firstJoinDate, long seconds) {
+    public boolean addTime(String playerName, long seconds) {
         // TODO: Add playtime via DatabaseHandler and return false if rejected/overflowed
         throw new NotImplementedException("Not yet implemented");
     }
@@ -132,14 +101,13 @@ public class TimeHandler {
     /**
      * Registers a joining player in the session cache.
      *
-     * @param uuid         player UUID
-     * @param name         player name
-     * @param firstPlayed  first join date, or {@code null}
+     * @param uuid player UUID
+     * @param name player name
      * @param initiallyAfk {@code true} if the player is AFK on join
      * @throws NotImplementedException until session tracking is implemented
      */
-    public void handlePlayerJoin(UUID uuid, String name, @Nullable Date firstPlayed, boolean initiallyAfk) {
-        // TODO: Track joining player in RAM cache and initialize database record asynchronously
+    public void handlePlayerJoin(UUID uuid, String name, boolean initiallyAfk) {
+        // TODO: Track joining player in RAM cache and initialize database record asynchronously, if necessary
         throw new NotImplementedException("Not yet implemented");
     }
 
@@ -204,7 +172,7 @@ public class TimeHandler {
      * @return total number of persisted seconds
      * @throws NotImplementedException until session tracking is implemented
      */
-    public long flushPendingNow() {
+    public long flushPendingNow() { // TODO: Check if necessary
         // TODO: Accrue active intervals and persist batch via DatabaseHandler
         throw new NotImplementedException("Not yet implemented");
     }
@@ -214,7 +182,7 @@ public class TimeHandler {
      *
      * @throws NotImplementedException until session tracking is implemented
      */
-    public void triggerAsyncFlush() {
+    public void triggerAsyncFlush() { // TODO: Check if necessary
         // TODO: Queue flushPendingNow on background writer
         throw new NotImplementedException("Not yet implemented");
     }
@@ -247,7 +215,7 @@ public class TimeHandler {
      * @return unsaved seconds
      * @throws NotImplementedException until session tracking is implemented
      */
-    public long getUnsavedSeconds(UUID uuid) {
+    public long getUnsavedSeconds(UUID uuid) { // TODO: Check if necessary
         // TODO: Sum pending, in-flight, and active elapsed seconds
         throw new NotImplementedException("Not yet implemented");
     }
@@ -258,7 +226,7 @@ public class TimeHandler {
      * @param uuid player UUID
      * @throws NotImplementedException until session tracking is implemented
      */
-    public void resetCacheEntry(UUID uuid) {
+    public void removePlayerFromCache(UUID uuid) {
         // TODO: Remove cached player state after /ontime clear
         throw new NotImplementedException("Not yet implemented");
     }
@@ -270,7 +238,7 @@ public class TimeHandler {
      * @return {@code true} if tracked
      * @throws NotImplementedException until session tracking is implemented
      */
-    public boolean isTracked(UUID uuid) {
+    public boolean isTracked(UUID uuid) { // TODO: Check if necessary
         // TODO: Return tracked online state from session map
         throw new NotImplementedException("Not yet implemented");
     }
@@ -282,7 +250,7 @@ public class TimeHandler {
      * @return active interval start instant, or {@code null}
      * @throws NotImplementedException until session tracking is implemented
      */
-    public @Nullable Instant getCachedTimestamp(UUID uuid) {
+    public Instant getCachedTimestamp(UUID uuid) { // TODO: Check if necessary
         // TODO: Return activeSince instant from session cache
         throw new NotImplementedException("Not yet implemented");
     }

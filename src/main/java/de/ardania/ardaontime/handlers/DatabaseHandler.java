@@ -20,10 +20,10 @@ public class DatabaseHandler {
     /**
      * Represents an unsaved playtime increment for batch persistence.
      *
-     * @param uuid          player UUID
-     * @param name          current player name
+     * @param uuid player UUID
+     * @param name current player name
      * @param firstJoinDate first join date, or {@code null} if unknown
-     * @param deltaSeconds  positive seconds to add
+     * @param deltaSeconds positive seconds to add
      */
     public record PlaytimeDelta(UUID uuid, String name, @Nullable Date firstJoinDate, long deltaSeconds) {
     }
@@ -95,7 +95,7 @@ public class DatabaseHandler {
      * @return matching {@link TimeRecord}, or {@code null} if no record exists
      * @throws NotImplementedException until the database handler is implemented
      */
-    public @Nullable TimeRecord getEntryByPlayerName(String name) {
+    public TimeRecord getEntryByPlayerName(String name) {
         // TODO: Query player record by case-insensitive name
         throw new NotImplementedException("Not yet implemented");
     }
@@ -107,7 +107,7 @@ public class DatabaseHandler {
      * @return matching {@link TimeRecord}, or {@code null} if no record exists
      * @throws NotImplementedException until the database handler is implemented
      */
-    public @Nullable TimeRecord getEntryByPlayerId(UUID id) {
+    public TimeRecord getEntryByPlayerId(UUID id) {
         // TODO: Query player record by UUID
         throw new NotImplementedException("Not yet implemented");
     }
@@ -115,12 +115,12 @@ public class DatabaseHandler {
     /**
      * Looks up a player's playtime record by name and falls back to UUID if provided.
      *
-     * @param name         player name
+     * @param name player name
      * @param uuidFallback optional UUID fallback
      * @return matching {@link TimeRecord}, or {@code null} if no record exists
      * @throws NotImplementedException until the database handler is implemented
      */
-    public @Nullable TimeRecord findEntry(@Nullable String name, @Nullable UUID uuidFallback) {
+    public TimeRecord findEntry(String name, UUID uuidFallback) {
         // TODO: Query by name and fall back to UUID lookup
         throw new NotImplementedException("Not yet implemented");
     }
@@ -140,8 +140,8 @@ public class DatabaseHandler {
     /**
      * Creates an initial database record for a player if none exists.
      *
-     * @param id       player UUID
-     * @param name     player name
+     * @param id player UUID
+     * @param name player name
      * @param joinDate first join timestamp, or {@code null}
      * @return {@code true} if created or already present
      * @throws NotImplementedException until the database handler is implemented
@@ -154,8 +154,8 @@ public class DatabaseHandler {
     /**
      * Ensures a player record exists and synchronizes name or missing join date.
      *
-     * @param id          player UUID
-     * @param name        current player name
+     * @param id player UUID
+     * @param name current player name
      * @param firstPlayed first played date, or {@code null}
      * @return {@code true} if initialized or updated
      * @throws NotImplementedException until the database handler is implemented
@@ -180,7 +180,7 @@ public class DatabaseHandler {
     /**
      * Atomically adjusts a player's playtime by player name.
      *
-     * @param name  player name
+     * @param name player name
      * @param delta non-zero signed delta in seconds
      * @return {@code true} if a matching row was updated
      * @throws NotImplementedException until the database handler is implemented
@@ -193,7 +193,7 @@ public class DatabaseHandler {
     /**
      * Atomically adjusts a player's playtime by UUID.
      *
-     * @param id    player UUID
+     * @param id player UUID
      * @param delta non-zero signed delta in seconds
      * @return {@code true} if a matching row was updated
      * @throws NotImplementedException until the database handler is implemented

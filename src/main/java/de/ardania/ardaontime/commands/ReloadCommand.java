@@ -4,9 +4,9 @@ import de.ardania.ardaontime.OnlineTimeTracker;
 import de.ardania.ardaontime.domain.Constants;
 import de.ardania.ardaontime.handlers.MessageHandler;
 import de.ardania.ardaontime.handlers.PermissionHandler;
+import org.apache.commons.lang3.NotImplementedException;
 import org.bukkit.command.CommandSender;
 
-import javax.annotation.Nullable;
 import java.util.Objects;
 
 /**
@@ -31,7 +31,7 @@ public class ReloadCommand {
      *
      * @param sender command sender, or {@code null} (no-op)
      */
-    public void execute(@Nullable CommandSender sender) {
+    public void execute(CommandSender sender) {
         if (sender == null) {
             return;
         }
@@ -44,5 +44,8 @@ public class ReloadCommand {
             MessageHandler.sendFormattedInfo(sender, Constants.INFO_CONFIG_RELOADED);
             MessageHandler.logDebug(Constants.INFO_CONFIG_RELOADED);
         });
+
+        //TODO: save player time!!!
+        throw new NotImplementedException("Saving of player time prior to reload not implemented yet");
     }
 }
